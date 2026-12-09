@@ -1,0 +1,20 @@
+{
+  "repo": { "owner": "pedroxaviertoledo-netizen", "name": "veleiros-imoveis", "branch": "main" },
+  "nome": "Veleiros Imóveis",
+  "razao": "Imobiliária Veleiros",
+  "slogan": "A sua imobiliária em Paranaguá.",
+  "creci": "CRECI 00602 J",
+  "whatsapp": "554137226022",
+  "telefones": ["(41) 3722-6022", "(41) 3722-8790", "(41) 3723-2157", "(41) 3722-7847"],
+  "email": "sucessodocliente@imobiliariaveleiros.com.br",
+  "endereco": "Rua João Eugênio, 558 — Costeira, Paranaguá – PR",
+  "mapa": { "lat": -25.5287, "lng": -48.5128 },
+  "horarios": [
+    ["Segunda a sexta", "8h30 às 18h30"],
+    ["Sábado", "8h30 às 12h30 (comercial)"],
+    ["Domingos e feriados", "Fechado"]
+  ],
+  "taxa_juros_anual": 10.5,
+  "instagram": "",
+  "facebook": ""
+}
