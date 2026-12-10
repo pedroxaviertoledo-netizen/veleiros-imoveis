@@ -165,6 +165,20 @@
   // =========================================================
   const HERO = 'https://images.unsplash.com/photo-1512917774080-9991f1c4c750?auto=format&fit=crop&w=2200&q=80';
 
+  function splitWords(t, start = 0) { return t.split(' ').map((w, k) => `<span class="w"><span style="--i:${k + start}">${esc(w)}</span></span>`).join(' '); }
+  function hoodsHtml(bs) {
+    const item = (b) => { const n = publicados().filter((i) => i.bairro === b).length; return `<a class="hood" href="#/imoveis?bairro=${encodeURIComponent(b)}"><span>${esc(b)}</span><small>${n} imóve${n === 1 ? 'l' : 'is'}</small></a>`; };
+    if (bs.length < 5) return `<div class="hoods reveal">${bs.map(item).join('')}</div>`;
+    return `<div class="hoods-marquee reveal" style="--dur:${bs.length * 5}s"><div class="hoods">${bs.map(item).join('')}${bs.map(item).join('').replace(/<a /g, '<a tabindex="-1" aria-hidden="true" ')}</div></div>`;
+  }
+  function countUp(root = document) {
+    $$('[data-count]', root).forEach((el) => {
+      const go = () => { const end = +el.dataset.count, suf = el.dataset.suffix || '', t0 = performance.now(), dur = 1400;
+        const tick = (t) => { const k = Math.min(1, (t - t0) / dur), e = 1 - Math.pow(1 - k, 3); el.textContent = num(Math.round(end * e)) + suf; if (k < 1) requestAnimationFrame(tick); }; requestAnimationFrame(tick); };
+      if (matchMedia('(prefers-reduced-motion: reduce)').matches || !io) { el.textContent = num(el.dataset.count) + (el.dataset.suffix || ''); return; }
+      const o = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { go(); o.disconnect(); } }), { threshold: 0.1 }); o.observe(el);
+    });
+  }
   function pageHome() {
     const all = publicados();
     const venda = ordenar(all.filter((i) => i.finalidade === 'venda'), '').slice(0, 6);
@@ -177,9 +191,10 @@
     <section class="hero">
       <div class="hero-bg"><img src="${HERO}" alt="" fetchpriority="high"></div>
       <svg class="hero-waves" viewBox="0 0 1440 120" preserveAspectRatio="none" aria-hidden="true"><path class="w1" d="M0 60c160-40 320-40 480 0s320 40 480 0 320-40 480 0v60H0z"/><path class="w2" d="M0 80c160-30 320-30 480 0s320 30 480 0 320-30 480 0v40H0z"/></svg>
+      <svg class="hero-boat" viewBox="0 0 40 40" aria-hidden="true"><path d="M19 6v20" stroke="#F4EFE6" stroke-width="1.6"/><path d="M17 9C13 13.5 11 18.5 10 24h7z" fill="#F4EFE6" stroke="#F4EFE6" stroke-width="1.2"/><path d="M21.5 10.5c3.6 3.4 6 8 7 13.5h-7z" fill="#C9974B" stroke="#C9974B" stroke-width="1.2"/><path d="M7.5 28.5c4.2 2.3 20.8 2.3 25 0" stroke="#F4EFE6" stroke-width="1.6"/></svg>
       <div class="container hero-in">
         <span class="eyebrow light">Imobiliária Veleiros · Paranaguá – PR</span>
-        <h1>Seu próximo endereço <em>começa aqui.</em></h1>
+        <h1>${splitWords('Seu próximo endereço')} <em>${splitWords('começa aqui.', 3)}</em></h1>
         <p class="lead">Casas, apartamentos, terrenos e salas para comprar ou alugar em Paranaguá e no litoral. Visita agendada online, contrato digital e assessoria do começo ao fim.</p>
         <form class="search" id="hero-search">
           <div class="seg" role="tablist"><button type="button" class="on" data-fin="venda">Comprar</button><button type="button" data-fin="aluguel">Alugar</button></div>
@@ -196,10 +211,10 @@
 
     <section class="trust">
       <div class="container trust-in">
-        <div class="trust-item reveal"><b>${num(all.length)}</b><span>imóveis disponíveis</span></div>
-        <div class="trust-item reveal" style="--d:.06s"><b>${num(all.filter((i) => i.finalidade === 'venda').length)}</b><span>à venda</span></div>
-        <div class="trust-item reveal" style="--d:.12s"><b>${num(all.filter((i) => i.finalidade === 'aluguel').length)}</b><span>para alugar</span></div>
-        <div class="trust-item reveal" style="--d:.18s"><b>100%</b><span>processo digital</span></div>
+        <div class="trust-item reveal"><b data-count="${all.length}">0</b><span>imóveis disponíveis</span></div>
+        <div class="trust-item reveal" style="--d:.06s"><b data-count="${all.filter((i) => i.finalidade === 'venda').length}">0</b><span>à venda</span></div>
+        <div class="trust-item reveal" style="--d:.12s"><b data-count="${all.filter((i) => i.finalidade === 'aluguel').length}">0</b><span>para alugar</span></div>
+        <div class="trust-item reveal" style="--d:.18s"><b data-count="100" data-suffix="%">0</b><span>processo digital</span></div>
       </div>
     </section>
 
@@ -247,7 +262,7 @@
 
     ${bs.length ? `<section class="section pt0"><div class="container">
       <div class="sec-head reveal"><div><span class="eyebrow">Buscas populares</span><h2>Explore por bairro</h2></div></div>
-      <div class="hoods reveal">${bs.map((b) => { const n = publicados().filter((i) => i.bairro === b).length; return `<a class="hood" href="#/imoveis?bairro=${encodeURIComponent(b)}"><span>${esc(b)}</span><small>${n} imóve${n === 1 ? 'l' : 'is'}</small></a>`; }).join('')}</div>
+      ${hoodsHtml(bs)}
     </div></section>` : ''}
 
     <section class="section pt0"><div class="container"><div class="cta-split">
@@ -262,6 +277,7 @@
     </div></div></section>`;
   }
   function mountHome() {
+    countUp();
     let fin = 'venda';
     const f = $('#hero-search');
     $$('.seg button', f).forEach((b) => b.addEventListener('click', () => { fin = b.dataset.fin; $$('.seg button', f).forEach((x) => x.classList.toggle('on', x === b)); }));
@@ -851,6 +867,7 @@
     document.body.classList.toggle('agent-mode', a === 'corretor');
     $$('#nav-links [data-nav]').forEach((l) => l.classList.toggle('active', l.dataset.nav === nav));
     closeMenu(); mount(); reveal(); renderCmpBar();
+    app.classList.remove('enter'); void app.offsetWidth; app.classList.add('enter');
     const prev = route.last; route.last = a + '/' + (b || '');
     if (prev !== route.last) { window.scrollTo(0, 0); app.focus({ preventScroll: true }); }
   }
@@ -864,14 +881,42 @@
     if (e.target.closest('[data-cmp-clear]')) { cmp = []; ls.set('vel_cmp', cmp); renderCmpBar(); $$('[data-cmp].on').forEach((x) => x.classList.remove('on')); }
   });
   const menuBtn = $('#menu-btn');
-  function closeMenu() { $('#nav-links').classList.remove('open'); menuBtn.setAttribute('aria-expanded', 'false'); document.body.classList.remove('menu-open'); }
-  menuBtn.addEventListener('click', () => { $('#nav-links').style.top = $('#header').getBoundingClientRect().bottom + 'px'; const o = $('#nav-links').classList.toggle('open'); menuBtn.setAttribute('aria-expanded', o); document.body.classList.toggle('menu-open', o); });
+  const setMenuTop = () => document.documentElement.style.setProperty('--menu-top', Math.max(0, $('.topbar').getBoundingClientRect().bottom) + $('#header').offsetHeight + 'px');
+  function closeMenu() { $('#nav-links').classList.remove('open'); menuBtn.setAttribute('aria-expanded', 'false'); menuBtn.setAttribute('aria-label', 'Abrir menu'); document.body.classList.remove('menu-open'); }
+  function openMenu() { $('#header').classList.remove('hide'); setMenuTop(); $('#nav-links').classList.add('open'); menuBtn.setAttribute('aria-expanded', 'true'); menuBtn.setAttribute('aria-label', 'Fechar menu'); document.body.classList.add('menu-open'); }
+  menuBtn.addEventListener('click', () => ($('#nav-links').classList.contains('open') ? closeMenu() : openMenu()));
+  $('#nav-links').addEventListener('click', (e) => { if (e.target.closest('a')) closeMenu(); });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && document.body.classList.contains('menu-open')) { closeMenu(); menuBtn.focus(); } });
+  addEventListener('resize', () => { if (innerWidth > 1020) closeMenu(); else if (document.body.classList.contains('menu-open')) setMenuTop(); });
+  $('#menu-theme').addEventListener('click', () => $('#theme-btn').click());
   $('#theme-btn').addEventListener('click', () => {
     const cur = document.documentElement.dataset.theme || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
     const next = cur === 'dark' ? 'light' : 'dark'; document.documentElement.dataset.theme = next; try { localStorage.setItem('vel_theme', next); } catch {}
   });
-  let lastY = 0;
-  addEventListener('scroll', () => { const y = scrollY; const h = $('#header'); h.classList.toggle('scrolled', y > 40); h.classList.toggle('hide', y > 500 && y > lastY && !document.body.classList.contains('menu-open')); lastY = y; }, { passive: true });
+  let lastY = 0, ticking = false;
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function onScroll() {
+    ticking = false;
+    const y = scrollY, h = $('#header'), max = document.documentElement.scrollHeight - innerHeight;
+    h.classList.toggle('scrolled', y > 40);
+    h.classList.toggle('hide', y > 500 && y > lastY + 2 && !document.body.classList.contains('menu-open'));
+    if (y < lastY - 2) h.classList.remove('hide');
+    lastY = y;
+    $('#progress').style.setProperty('--p', max > 0 ? (y / max).toFixed(4) : 0);
+    $('#to-top').classList.toggle('show', y > 900);
+    const hb = $('.hero-bg'); if (hb && !reduce && y < innerHeight * 1.2) hb.style.setProperty('--hy', (y * 0.35).toFixed(1) + 'px');
+  }
+  addEventListener('scroll', () => { if (!ticking) { ticking = true; requestAnimationFrame(onScroll); } }, { passive: true });
+  $('#to-top').addEventListener('click', () => scrollTo({ top: 0, behavior: reduce ? 'auto' : 'smooth' }));
+  // leve inclinação 3D dos cartões acompanhando o mouse
+  if (matchMedia('(hover: hover) and (pointer: fine)').matches && !reduce) {
+    document.addEventListener('pointermove', (e) => {
+      const c = e.target.closest('.card'); if (!c) return;
+      const r = c.getBoundingClientRect(); const x = (e.clientX - r.left) / r.width - .5, y = (e.clientY - r.top) / r.height - .5;
+      c.style.setProperty('--ry', (x * 5).toFixed(2) + 'deg'); c.style.setProperty('--rx', (-y * 5).toFixed(2) + 'deg');
+    });
+    document.addEventListener('pointerout', (e) => { const c = e.target.closest('.card'); if (c && !c.contains(e.relatedTarget)) { c.style.removeProperty('--rx'); c.style.removeProperty('--ry'); } });
+  }
   addEventListener('hashchange', route);
 
   function updateAgentLink() { const l = $('#agent-link span'); if (l) l.textContent = DB.user ? 'Painel do corretor' : 'Área do corretor'; }
@@ -882,6 +927,8 @@
     $$('[data-cfg="creci"]').forEach((el) => (el.textContent = c.creci));
     $$('[data-tel]').forEach((el) => (el.href = 'tel:' + digits(c.telefones[0])));
     $('#wa-float').href = waLink(c.whatsapp, 'Olá, Veleiros! Vim pelo site e gostaria de atendimento.');
+    $('#menu-wa').href = $('#wa-float').href;
+    $('#menu-tel').href = 'tel:' + digits(c.telefones[0]); $('#menu-tel').textContent = 'Ligar: ' + c.telefones[0];
     $('#f-contato').innerHTML = `${c.telefones.map((t) => `<a href="tel:${digits(t)}">${esc(t)}</a>`).join('')}<a href="mailto:${esc(c.email)}">${esc(c.email)}</a><p>${esc(c.endereco)}</p><p class="f-hours">${c.horarios.map(([d, h]) => `${esc(d)}: ${esc(h)}`).join('<br>')}</p>`;
     $('#year').textContent = new Date().getFullYear();
   }
