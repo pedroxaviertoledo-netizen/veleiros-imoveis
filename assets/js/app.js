@@ -881,7 +881,7 @@
     if (e.target.closest('[data-cmp-clear]')) { cmp = []; ls.set('vel_cmp', cmp); renderCmpBar(); $$('[data-cmp].on').forEach((x) => x.classList.remove('on')); }
   });
   const menuBtn = $('#menu-btn');
-  const setMenuTop = () => document.documentElement.style.setProperty('--menu-top', Math.max(0, $('.topbar').getBoundingClientRect().bottom) + $('#header').offsetHeight + 'px');
+  const setMenuTop = () => document.documentElement.style.setProperty('--menu-top', Math.max(0, $('#header').getBoundingClientRect().bottom) + 'px');
   function closeMenu() { $('#nav-links').classList.remove('open'); menuBtn.setAttribute('aria-expanded', 'false'); menuBtn.setAttribute('aria-label', 'Abrir menu'); document.body.classList.remove('menu-open'); }
   function openMenu() { $('#header').classList.remove('hide'); setMenuTop(); $('#nav-links').classList.add('open'); menuBtn.setAttribute('aria-expanded', 'true'); menuBtn.setAttribute('aria-label', 'Fechar menu'); document.body.classList.add('menu-open'); }
   menuBtn.addEventListener('click', () => ($('#nav-links').classList.contains('open') ? closeMenu() : openMenu()));
