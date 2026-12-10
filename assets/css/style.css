@@ -120,7 +120,7 @@ svg.i { width: 1.1em; height: 1.1em; flex: none; stroke: currentColor; fill: non
 a.tb-item:hover { color: #fff; }
 .site-header { position: sticky; top: 0; z-index: 60; isolation: isolate; border-bottom: 1px solid transparent; transition: transform .45s var(--ease), border-color .3s, box-shadow .3s; }
 /* o desfoque fica num pseudo-elemento: backdrop-filter no próprio cabeçalho prenderia o menu fixo do celular dentro dele */
-.site-header::before { content: ""; position: absolute; inset: 0; z-index: -1; background: color-mix(in srgb, var(--bg) 90%, transparent); backdrop-filter: saturate(160%) blur(14px); -webkit-backdrop-filter: saturate(160%) blur(14px); }
+.site-header::before { content: ""; position: absolute; inset: 0; z-index: -1; background: var(--bg); background: color-mix(in srgb, var(--bg) 90%, transparent); backdrop-filter: saturate(160%) blur(14px); -webkit-backdrop-filter: saturate(160%) blur(14px); }
 .site-header.scrolled { border-color: var(--line); box-shadow: 0 8px 30px -20px rgba(12,35,64,.4); }
 .site-header.hide { transform: translateY(-100%); }
 .nav { display: flex; align-items: center; gap: 1.5rem; height: var(--header-h); }
@@ -530,7 +530,7 @@ input[type=range] { accent-color: var(--gold); width: 100%; }
 .li-actions { display: flex; gap: .35rem; }
 @media (max-width: 680px) { .list-item { grid-template-columns: auto 1fr; } .list-item > img { width: 76px; height: 60px; } .li-actions { grid-column: 1 / -1; justify-content: flex-end; } }
 .im-form { gap: 1.2rem; }
-.form-bar { position: sticky; bottom: 0; z-index: 5; display: flex; justify-content: flex-end; gap: .6rem; padding: 1rem; background: color-mix(in srgb, var(--bg) 90%, transparent); backdrop-filter: blur(10px); border-top: 1px solid var(--line); margin-inline: -1rem; }
+.form-bar { position: sticky; bottom: 0; z-index: 5; display: flex; justify-content: flex-end; gap: .6rem; padding: 1rem; background: var(--bg); background: color-mix(in srgb, var(--bg) 90%, transparent); backdrop-filter: blur(10px); border-top: 1px solid var(--line); margin-inline: -1rem; }
 .drop { display: grid; justify-items: center; gap: .3rem; padding: 2rem 1rem; border: 2px dashed var(--line); border-radius: var(--r-lg); background: var(--surface-2); cursor: pointer; text-align: center; transition: .25s; margin-bottom: 1rem; }
 .drop svg { width: 30px; height: 30px; color: var(--accent-text); }
 .drop:hover, .drop.over { border-color: var(--gold); background: var(--gold-soft); }
