@@ -160,7 +160,7 @@
   // próximo código livre (VL-1001, VL-1002…)
   DB.nextId = function () {
     const n = DB.imoveis.map((i) => parseInt(String(i.id).replace(/\D/g, ''), 10) || 1000);
-    return 'VL-' + (Math.max(1000, ...n) + 1);
+    return String(Math.max(1000, ...n) + 1);
   };
 
   window.DB = DB;

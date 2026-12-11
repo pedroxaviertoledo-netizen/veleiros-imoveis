@@ -10,13 +10,13 @@
   <meta property="og:title" content="Veleiros Imóveis — A sua imobiliária em Paranaguá">
   <meta property="og:description" content="Imóveis para comprar e alugar em Paranaguá. Agendamento de visita online, financiamento e assessoria jurídica gratuita.">
   <meta property="og:locale" content="pt_BR">
-  <meta name="theme-color" content="#0C2340">
+  <meta name="theme-color" content="#0A2A5C">
   <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="assets/img/apple-touch-icon.png">
   <script>(function(){try{var t=localStorage.getItem('vel_theme');if(t)document.documentElement.dataset.theme=t}catch(e){}})()</script>
   <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,500;0,9..144,600;1,9..144,400;1,9..144,500&family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="assets/css/style.css?v=4">
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/css/style.css?v=6">
 </head>
 <body>
   <a class="skip" href="#app">Pular para o conteúdo</a>
@@ -25,19 +25,22 @@
   <header class="site-header" id="header">
     <div class="container nav">
       <a class="brand" href="#/" aria-label="Veleiros Imóveis — início">
-        <svg class="brand-mark" viewBox="0 0 40 40" aria-hidden="true"><g fill="none" stroke-linecap="round" stroke-linejoin="round"><path class="bm-mast" d="M19 6v20" stroke-width="2.2"/><path class="bm-main" d="M17 9C13 13.5 11 18.5 10 24h7z" stroke-width="1.6"/><path class="bm-jib" d="M21.5 10.5c3.6 3.4 6 8 7 13.5h-7z" stroke-width="1.6"/><path class="bm-hull" d="M7.5 28.5c4.2 2.3 20.8 2.3 25 0" stroke-width="2.2"/><path class="bm-wave" d="M8.5 33.5c2-1.3 4-1.3 5.6 0s3.6 1.3 5.6 0 4-1.3 5.6 0 3.6 1.3 5.6 0" stroke-width="1.8"/></g></svg>
-        <span class="brand-text"><b>Veleiros</b><small>Imóveis · Paranaguá</small></span>
+        <svg class="brand-mark" viewBox="0 0 48 48" aria-hidden="true"><path class="bm-sail1" d="M22 5C15 13 11 22 9.5 31H22z"/><path class="bm-sail2" d="M25.5 9c6 5.5 10 13 11.5 22H25.5z"/><path class="bm-hull" d="M6 34.5c8 3.6 28 3.6 36 0" /><path class="bm-wave" d="M7 40.5c2.6-1.6 5.2-1.6 7.6 0s5 1.6 7.6 0 5-1.6 7.6 0 5 1.6 7.6 0"/></svg>
+        <span class="brand-text"><b>Veleiros</b><small>Imóveis</small></span>
       </a>
       <nav class="nav-links" id="nav-links" aria-label="Principal">
-        <a href="#/imoveis?f=venda" data-nav="venda">Comprar</a>
-        <a href="#/imoveis?f=aluguel" data-nav="aluguel">Alugar</a>
-        <a href="#/imoveis?l=1" data-nav="lancamentos">Lançamentos</a>
-        <a href="#/financiamento" data-nav="financiamento">Financiamento</a>
-        <a href="#/anunciar" data-nav="anunciar">Anuncie seu imóvel</a>
-        <a href="#/contato" data-nav="contato">Contato</a>
+        <a href="#/" data-nav="inicio"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10 12 3l9 7v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M9 22V12h6v10"/></svg><span>Início</span></a>
+        <a href="#/imoveis" data-nav="buscar"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg><span>Buscar imóveis</span></a>
+        <a href="#/sobre" data-nav="sobre"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12.6 2.6A2 2 0 0 0 11.2 2H4a2 2 0 0 0-2 2v7.2a2 2 0 0 0 .6 1.4l8.7 8.7a2.4 2.4 0 0 0 3.4 0l6.6-6.6a2.4 2.4 0 0 0 0-3.4z"/><circle cx="7.5" cy="7.5" r=".5"/></svg><span>Sobre nós</span></a>
+        <a href="#/anunciar" data-nav="anunciar"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l3.1 6.3 6.9 1-5 4.9 1.2 6.8L12 17.8 5.8 21l1.2-6.8-5-4.9 6.9-1z"/></svg><span>Seu imóvel aqui</span></a>
+        <a href="#/contato" data-nav="contato"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/></svg><span>Fale conosco</span></a>
         <div class="nav-mobile-extra">
+          <a href="#/imoveis?f=venda">Comprar</a>
+          <a href="#/imoveis?f=aluguel">Alugar</a>
+          <a href="#/imoveis?praia=1">Imóveis de praia</a>
+          <a href="#/financiamento">Financiamento</a>
           <a href="#/favoritos">Favoritos</a>
-          <a href="#/comparar">Comparar imóveis</a>
+          <a href="#/comparar">Comparar</a>
           <a href="#/equipe">Nossa equipe</a>
           <a href="#/corretor">Área do corretor</a>
         </div>
@@ -51,7 +54,7 @@
       <div class="nav-actions">
         <a class="icon-btn" href="#/favoritos" aria-label="Favoritos"><svg class="i" viewBox="0 0 24 24"><path d="M19 14c1.5-1.5 3-3.2 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.8 0-3 .5-4.5 2-1.5-1.5-2.7-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4 3 5.5l7 7Z"/></svg><span class="badge" id="fav-count"></span></a>
         <button class="icon-btn" id="theme-btn" aria-label="Alternar tema claro/escuro"><svg class="i" viewBox="0 0 24 24"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg></button>
-        <a class="btn btn-outline btn-sm hide-md" href="#/corretor" id="agent-link"><svg class="i" viewBox="0 0 24 24"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg> <span>Área do corretor</span></a>
+        <a class="btn btn-outline-light btn-sm hide-md" href="#/corretor" id="agent-link"><svg class="i" viewBox="0 0 24 24"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg> <span>Área do corretor</span></a>
         <button class="icon-btn menu-btn" id="menu-btn" aria-label="Abrir menu" aria-expanded="false" aria-controls="nav-links"><span class="burger" aria-hidden="true"><i></i><i></i><i></i></span></button>
       </div>
     </div>
@@ -64,7 +67,7 @@
     <div class="footer-body">
       <div class="container footer-grid">
         <div class="f-brand">
-          <a class="brand brand-light" href="#/"><svg class="brand-mark" viewBox="0 0 40 40" aria-hidden="true"><g fill="none" stroke-linecap="round" stroke-linejoin="round"><path class="bm-mast" d="M19 6v20" stroke-width="2.2"/><path class="bm-main" d="M17 9C13 13.5 11 18.5 10 24h7z" stroke-width="1.6"/><path class="bm-jib" d="M21.5 10.5c3.6 3.4 6 8 7 13.5h-7z" stroke-width="1.6"/><path class="bm-hull" d="M7.5 28.5c4.2 2.3 20.8 2.3 25 0" stroke-width="2.2"/><path class="bm-wave" d="M8.5 33.5c2-1.3 4-1.3 5.6 0s3.6 1.3 5.6 0 4-1.3 5.6 0 3.6 1.3 5.6 0" stroke-width="1.8"/></g></svg><span class="brand-text"><b>Veleiros</b><small>Imóveis · Paranaguá</small></span></a>
+          <a class="brand brand-light" href="#/"><svg class="brand-mark" viewBox="0 0 48 48" aria-hidden="true"><path class="bm-sail1" d="M22 5C15 13 11 22 9.5 31H22z"/><path class="bm-sail2" d="M25.5 9c6 5.5 10 13 11.5 22H25.5z"/><path class="bm-hull" d="M6 34.5c8 3.6 28 3.6 36 0" /><path class="bm-wave" d="M7 40.5c2.6-1.6 5.2-1.6 7.6 0s5 1.6 7.6 0 5-1.6 7.6 0 5 1.6 7.6 0"/></svg><span class="brand-text"><b>Veleiros</b><small>Imóveis</small></span></a>
           <p>A sua imobiliária em Paranaguá. Compra, venda e locação com processo digital, do agendamento da visita à assinatura do contrato.</p>
           <p class="f-creci" data-cfg="creci"></p>
         </div>
@@ -82,7 +85,7 @@
   <div class="modal" id="modal" aria-hidden="true"><div class="modal-box" role="dialog" aria-modal="true"><button class="modal-x" aria-label="Fechar">×</button><div class="modal-content"></div></div></div>
   <div class="toasts" id="toasts" aria-live="polite"></div>
 
-  <script src="assets/js/db.js?v=4"></script>
-  <script src="assets/js/app.js?v=4"></script>
+  <script src="assets/js/db.js?v=6"></script>
+  <script src="assets/js/app.js?v=6"></script>
 </body>
 </html>
