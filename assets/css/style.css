@@ -1239,3 +1239,41 @@ body.menu-open .wa-float, body.menu-open .to-top { opacity: 0; pointer-events: n
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .brand-logo { filter: brightness(0) invert(1); } }
 .site-footer .brand-logo { height: 56px; }
 @media (max-width: 480px) { .brand-logo { height: 38px; max-width: 150px; } }
+
+/* =========================================================
+   V5 — CORES DA MARCA VELEIROS (editáveis em Configurações)
+   --brand: cor principal · --brand-2: cor de destaque
+   ========================================================= */
+:root { --brand: #0B2A55; --brand-2: #2E8BC0; --brand-deep: color-mix(in srgb, var(--brand) 82%, #000); }
+.btn-ink, .btn-gold, .btn-navy, .menu-btn, .s4-seg button.on, .pill, .tag, .tag-gold, .tag-navy, .pills button.on, .seg-page a.on, .chips-check input:checked + span, .badge, .toast, .cmp-bar, .login-ic, .avatar { background-color: var(--brand) !important; border-color: var(--brand) !important; color: #fff !important; }
+.btn-ink:hover, .btn-gold:hover, .btn-navy:hover { background: transparent !important; color: var(--brand) !important; }
+.menu-btn:hover { background: var(--brand-deep) !important; }
+.s4 { border-color: var(--brand); }
+.ink, .cta4, .kb, .site-footer, .footer-body, .navy-head { background-color: var(--brand-deep) !important; }
+.ov { background: color-mix(in srgb, var(--brand-deep) 96%, transparent); }
+.progress { background: var(--brand-2); height: 3px; }
+.eyebrow, .kicker:not(.light), .sh-n, .row-n, .card-code, .h4-top .kicker { color: var(--brand-2); }
+.h4-title .type { color: var(--brand); }
+.h4-title .caret { background: var(--brand-2); }
+.h4-stats b { color: var(--brand); }
+.sh h2, .page-head h1, .prop-head h1, .card-title, .card-price, .big-price, .sim-big { color: var(--brand) !important; }
+.row-l::before { background: var(--brand); }
+.qa summary span::before, .qa summary span::after { background: var(--brand-2); }
+.link-u, .head-line .link-arrow, .legal a { color: var(--brand); }
+.tabs4 button.on { color: var(--brand); border-color: var(--brand-2); }
+.nav-inline a::after, .ov-links a span::after { background: var(--brand-2); }
+.ov-links a small, .ov-block small { color: color-mix(in srgb, var(--brand-2) 70%, #fff); }
+.cta4 h2 em { color: color-mix(in srgb, var(--brand-2) 60%, #fff); }
+.kb-bar i { background: var(--brand-2); }
+.step4 span { color: color-mix(in srgb, var(--brand-2) 70%, transparent); }
+.wa-float { background: var(--brand); } .wa-float:hover { background: var(--wa); }
+.spec svg, .adv2-ic, .contact-info h3 svg { color: var(--brand) !important; }
+.card-btn.heart.on { color: #FF5A6E; }
+input:focus, select:focus, textarea:focus { border-color: var(--brand-2) !important; box-shadow: 0 0 0 3px color-mix(in srgb, var(--brand-2) 22%, transparent) !important; }
+::selection { background: var(--brand); color: #fff; }
+.site-footer h4 { color: color-mix(in srgb, var(--brand-2) 70%, #fff) !important; }
+.brand { color: var(--brand); }
+[data-theme="dark"] .brand, [data-theme="dark"] .sh h2, [data-theme="dark"] .page-head h1, [data-theme="dark"] .prop-head h1, [data-theme="dark"] .card-title, [data-theme="dark"] .card-price, [data-theme="dark"] .big-price, [data-theme="dark"] .sim-big, [data-theme="dark"] .h4-title .type, [data-theme="dark"] .h4-stats b, [data-theme="dark"] .link-u { color: var(--text) !important; }
+[data-theme="dark"] .eyebrow, [data-theme="dark"] .sh-n, [data-theme="dark"] .card-code { color: color-mix(in srgb, var(--brand-2) 60%, #fff); }
+.form input[type=color] { padding: .25rem !important; height: 46px; cursor: pointer; }
+[hidden] { display: none !important; }

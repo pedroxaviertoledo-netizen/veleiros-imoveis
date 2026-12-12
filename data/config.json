@@ -40,5 +40,9 @@
   "facebook": "",
   "hero": "https://s3.amazonaws.com/msys-imob-imobiliariaveleiros/imovel/fotos/8871/e5d19173ef16f53cdcb8af864d98cbeeAT.jpg",
   "logo_original": "https://msys-imob-imobiliariaveleiros.s3.amazonaws.com/site/uploads/VyxG0z1QWNdUZKDm8ETWl/Screenshot_197-removebg-preview.webp",
-  "site_anterior": "https://imobiliariaveleiros.com.br"
+  "site_anterior": "https://imobiliariaveleiros.com.br",
+  "cores": {
+    "primaria": "#0B2A55",
+    "destaque": "#2E8BC0"
+  }
 }

@@ -718,6 +718,7 @@
       <div class="field"><label>Endereço</label><input name="endereco" value="${esc(c.endereco)}"></div>
       <div class="row3"><div class="field"><label>CRECI</label><input name="creci" value="${esc(c.creci)}"></div><div class="field"><label>Latitude do escritório</label><input name="lat" value="${esc(c.mapa.lat)}"></div><div class="field"><label>Longitude</label><input name="lng" value="${esc(c.mapa.lng)}"></div></div>
       <div class="field"><label>Horários (um por linha: "Dia | Horário")</label><textarea name="horarios" rows="3">${esc(c.horarios.map((h) => h.join(' | ')).join('\n'))}</textarea></div>
+      <div class="row2"><div class="field"><label>Cor principal da marca</label><input type="color" name="cor1" value="${esc((c.cores || {}).primaria || '#0B2A55')}"></div><div class="field"><label>Cor de destaque</label><input type="color" name="cor2" value="${esc((c.cores || {}).destaque || '#2E8BC0')}"></div></div>
       <div class="field"><label>Imagem de fundo do topo da página inicial (link da foto)</label><input name="hero" value="${esc(c.hero || '')}" placeholder="https://…"></div>
       <div class="field"><label>Juros ao ano usados no simulador (%)</label><input name="taxa" value="${esc(String(c.taxa_juros_anual).replace('.', ','))}"></div>
       <button class="btn btn-navy" type="submit">Salvar configurações</button></form></div>`;
@@ -751,7 +752,7 @@
     }));
     $('#cfg-form')?.addEventListener('submit', async (e) => {
       e.preventDefault(); const d = Object.fromEntries(new FormData(e.target));
-      const cfg = { ...C(), whatsapp: digits(d.whatsapp), email: d.email.trim(), telefones: d.telefones.split('\n').map((s) => s.trim()).filter(Boolean), endereco: d.endereco.trim(), creci: d.creci.trim(), mapa: { lat: parseFloat(d.lat) || C().mapa.lat, lng: parseFloat(d.lng) || C().mapa.lng }, horarios: d.horarios.split('\n').map((l) => l.split('|').map((s) => s.trim())).filter((x) => x[0]), taxa_juros_anual: parseFloat(String(d.taxa).replace(',', '.')) || 10.5, hero: (d.hero || '').trim() };
+      const cfg = { ...C(), whatsapp: digits(d.whatsapp), email: d.email.trim(), telefones: d.telefones.split('\n').map((s) => s.trim()).filter(Boolean), endereco: d.endereco.trim(), creci: d.creci.trim(), mapa: { lat: parseFloat(d.lat) || C().mapa.lat, lng: parseFloat(d.lng) || C().mapa.lng }, horarios: d.horarios.split('\n').map((l) => l.split('|').map((s) => s.trim())).filter((x) => x[0]), taxa_juros_anual: parseFloat(String(d.taxa).replace(',', '.')) || 10.5, hero: (d.hero || '').trim(), cores: { primaria: d.cor1, destaque: d.cor2 } };
       if (await salvar(() => DB.saveConfig(cfg, 'Atualiza configurações'), 'Salvando…')) { fillChrome(); route(); }
     });
   }
@@ -969,8 +970,15 @@
   addEventListener('hashchange', route);
 
   function updateAgentLink() { const l = $('#agent-link span'); if (l) l.textContent = DB.user ? 'Painel do corretor' : 'Área do corretor'; }
+  function applyBrand() {
+    const k = C().cores || {}; const ok = (v) => /^#[0-9a-f]{6}$/i.test(v || '');
+    const r = document.documentElement.style;
+    if (ok(k.primaria)) r.setProperty('--brand', k.primaria);
+    if (ok(k.destaque)) r.setProperty('--brand-2', k.destaque);
+    const m = document.querySelector('meta[name="theme-color"]'); if (m && ok(k.primaria)) m.content = k.primaria;
+  }
   function fillChrome() {
-    const c = C();
+    const c = C(); applyBrand();
     $$('[data-cfg="endereco"]').forEach((el) => (el.textContent = c.endereco));
     $$('[data-cfg="telefone"]').forEach((el) => (el.textContent = c.telefones[0]));
     $$('[data-cfg="creci"]').forEach((el) => (el.textContent = c.creci));
