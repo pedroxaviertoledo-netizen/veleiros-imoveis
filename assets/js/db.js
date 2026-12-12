@@ -129,6 +129,23 @@
   DB.updateContato = async (id, patch) => ok(await sb.from('contatos').update(patch).eq('id', id));
   DB.deleteContato = async (id) => ok(await sb.from('contatos').delete().eq('id', id));
 
+  // ---------- área de recuperação: senha e exclusão (com verificação por link no e-mail) ----------
+  const base = () => location.origin + location.pathname;
+  DB.enviarLinkSenha = async (email) => ok(await sb.auth.resetPasswordForEmail(String(email).trim(), { redirectTo: base() + '?acao=senha' }));
+  DB.enviarLinkExcluir = async () => ok(await sb.auth.signInWithOtp({ email: DB.user.email, options: { shouldCreateUser: false, emailRedirectTo: base() + '?acao=excluir' } }));
+  DB.verificadoRecente = async () => {
+    const { data: { session } } = await sb.auth.getSession(); if (!session) return false;
+    try {
+      const claims = JSON.parse(atob(session.access_token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/')));
+      return (claims.amr || []).some((a) => ['otp', 'magiclink', 'recovery', 'email_change'].includes(a.method) && Date.now() / 1000 - a.timestamp < 15 * 60);
+    } catch { return false; }
+  };
+  DB.novaSenha = async (senha) => ok(await sb.auth.updateUser({ password: senha }));
+  DB.excluirConta = async () => { ok(await sb.rpc('excluir_minha_conta')); await sb.auth.signOut(); DB.user = null; };
+  DB.atualizarNome = async (nome) => { ok(await sb.from('perfis').update({ nome: nome.trim() }).eq('user_id', DB.user.id)); DB.user.name = nome.trim(); };
+  DB.recuperando = false;
+  sb.auth.onAuthStateChange((ev) => { if (ev === 'PASSWORD_RECOVERY') DB.recuperando = true; });
+
   // ---------- acessos (admin) ----------
   DB.listPerfis = async () => ok(await sb.from('perfis').select('*').order('criado'));
   DB.setPapel = async (user_id, papel) => ok(await sb.from('perfis').update({ papel }).eq('user_id', user_id));

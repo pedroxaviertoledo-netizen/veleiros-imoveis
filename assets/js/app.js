@@ -675,11 +675,13 @@
         <div class="field"><label>Senha</label><input name="senha" type="password" required minlength="6" autocomplete="${cad ? 'new-password' : 'current-password'}"></div>
         <button class="btn btn-navy btn-block" type="submit">${cad ? 'Criar acesso' : 'Entrar'}</button>
       </form>
+      ${cad ? '' : '<p class="small" style="margin-top:1rem"><button type="button" class="link-u" id="esqueci">Esqueci minha senha</button></p>'}
       <p class="small" style="margin-top:1.2rem">${cad ? 'Já tem acesso? <a class="link-u" href="#/corretor">Entrar</a>' : 'Ainda não tem acesso? <a class="link-u" href="#/corretor?cadastro=1">Criar acesso</a>'}</p>
     </div></div></section>`;
   }
   function mountLogin() {
     const f = $('#login-form');
+    $('#esqueci')?.addEventListener('click', () => pedirLinkSenha(f.email.value));
     f.addEventListener('submit', async (e) => {
       e.preventDefault(); const d = Object.fromEntries(new FormData(f)); const b = $('button', f); const txt = b.textContent; b.disabled = true; b.textContent = 'Aguarde…';
       try {
@@ -691,12 +693,65 @@
       } catch (err) { toast(err.message, 'err'); b.disabled = false; b.textContent = txt; }
     });
   }
+  function pedirLinkSenha(email = '') {
+    const box = openModal(`<h3>Recuperar senha</h3><p class="muted">Enviaremos um link para o seu e-mail. Ao abrir o link, você poderá criar uma senha nova.</p>
+      <form class="form" id="rec-form"><div class="field"><label>E-mail cadastrado</label><input name="email" type="email" required value="${esc(email)}" autocomplete="email"></div>
+      <button class="btn btn-navy btn-block" type="submit">Enviar link de recuperação</button></form>`);
+    $('#rec-form', box).addEventListener('submit', async (e) => {
+      e.preventDefault(); const b = $('button', e.target); b.disabled = true;
+      try { await DB.enviarLinkSenha(e.target.email.value); closeModal(); toast('Link enviado. Confira o seu e-mail (e a caixa de spam).'); }
+      catch (err) { toast(err.message, 'err'); b.disabled = false; }
+    });
+  }
+  function pageConta(p) {
+    if (!DB.user) return pageLogin();
+    const acao = p.get('acao');
+    return `<section class="page-head"><div class="container"><nav class="crumbs"><a href="#/corretor">Área do corretor</a><span>/</span><span>Minha conta</span></nav><h1>Minha conta</h1><p class="lead-muted">${esc(DB.user.email)} · ${DB.user.admin ? 'Administrador' : DB.user.equipe ? 'Corretor' : 'Aguardando aprovação'}</p></div></section>
+    <section class="section pt-sm"><div class="container fin-layout"><div id="conta-main">
+      <div class="panel"><h2 class="h3">Seus dados</h2><form class="form" id="nome-form"><div class="field"><label>Nome</label><input name="nome" required value="${esc(DB.user.name)}"></div><button class="btn btn-navy" type="submit">Salvar nome</button></form></div>
+      <div class="panel" style="margin-top:1rem" id="rec-area"><div class="skeleton" style="height:140px"></div></div>
+    </div>
+    <aside class="fin-side"><div class="panel"><h3>${ic('key')} Área de recuperação</h3><p class="muted small">Para alterar a senha ou excluir a conta, pedimos uma confirmação pelo link enviado ao seu e-mail. O link vale por alguns minutos.</p></div>
+      <a class="btn btn-ghost btn-block" href="#/corretor">Voltar ao painel</a></aside>
+    </div></section>`;
+  }
+  async function mountConta(p) {
+    if (!DB.user) return mountLogin();
+    $('#nome-form').addEventListener('submit', async (e) => { e.preventDefault(); try { await DB.atualizarNome(e.target.nome.value); toast('Nome atualizado.'); } catch (err) { toast(err.message, 'err'); } });
+    const area = $('#rec-area'); const acao = p.get('acao'); const ok = await DB.verificadoRecente();
+    if (acao === 'senha' && (ok || DB.recuperando)) {
+      area.innerHTML = `<h2 class="h3">Criar nova senha</h2><p class="muted small">E-mail confirmado. Escolha a nova senha.</p>
+        <form class="form" id="senha-form"><div class="field"><label>Nova senha</label><input name="s1" type="password" minlength="6" required autocomplete="new-password"></div><div class="field"><label>Repita a nova senha</label><input name="s2" type="password" minlength="6" required autocomplete="new-password"></div><button class="btn btn-navy" type="submit">Salvar nova senha</button></form>`;
+      $('#senha-form').addEventListener('submit', async (e) => {
+        e.preventDefault(); const { s1, s2 } = Object.fromEntries(new FormData(e.target));
+        if (s1 !== s2) return toast('As senhas não são iguais.', 'err');
+        try { await DB.novaSenha(s1); DB.recuperando = false; toast('Senha alterada!'); location.hash = '#/corretor'; } catch (err) { toast(err.message, 'err'); }
+      });
+      return;
+    }
+    if (acao === 'excluir' && ok) {
+      area.innerHTML = `<h2 class="h3">Excluir minha conta</h2><p class="muted">E-mail confirmado. Ao excluir, o seu acesso à Área do corretor é apagado para sempre. Os imóveis e pedidos de clientes continuam no site.</p>
+        <form class="form" id="del-form"><div class="field"><label>Digite EXCLUIR para confirmar</label><input name="c" required autocomplete="off"></div><button class="btn btn-danger" type="submit">${ic('trash')} Excluir minha conta</button></form>`;
+      $('#del-form').addEventListener('submit', async (e) => {
+        e.preventDefault(); if (e.target.c.value.trim().toUpperCase() !== 'EXCLUIR') return toast('Digite EXCLUIR para confirmar.', 'err');
+        try { await DB.excluirConta(); updateAgentLink(); toast('Conta excluída.'); location.hash = '#/'; } catch (err) { toast(err.message, 'err'); }
+      });
+      return;
+    }
+    area.innerHTML = `<h2 class="h3">Segurança</h2>
+      <div class="sec-row"><div><b>Alterar senha</b><p class="muted small">Enviamos um link de confirmação para ${esc(DB.user.email)}.</p></div><button class="btn btn-ghost" id="btn-senha">Enviar link</button></div>
+      <div class="sec-row"><div><b>Excluir minha conta</b><p class="muted small">Também exige confirmação pelo link no e-mail.</p></div><button class="btn btn-ghost" id="btn-excluir">${ic('trash')} Enviar link</button></div>
+      ${acao ? '<p class="note warn" style="margin-top:1rem">O link expirou ou foi aberto em outro navegador. Peça um novo.</p>' : ''}`;
+    const envia = async (b, fn) => { b.disabled = true; try { await fn(); toast('Link enviado. Confira o seu e-mail (e a caixa de spam).'); b.textContent = 'Link enviado'; } catch (err) { toast(err.message, 'err'); b.disabled = false; } };
+    $('#btn-senha').onclick = (e) => envia(e.currentTarget, () => DB.enviarLinkSenha(DB.user.email));
+    $('#btn-excluir').onclick = (e) => envia(e.currentTarget, () => DB.enviarLinkExcluir());
+  }
   function pagePendente() {
     const u = DB.user;
     return `<section class="section"><div class="container"><div class="panel login">
       <div class="login-ic">${ic('clock')}</div><h1>${u.papel === 'bloqueado' ? 'Acesso bloqueado' : 'Aguardando aprovação'}</h1>
       <p class="muted">${u.papel === 'bloqueado' ? 'O seu acesso foi desativado por um administrador.' : `Seu cadastro (${esc(u.email)}) foi recebido. Assim que um administrador da Veleiros aprovar, esta página passa a mostrar o painel.`}</p>
-      <div class="btn-row" style="justify-content:center"><button class="btn btn-ghost" onclick="location.reload()">Verificar de novo</button><button class="btn btn-navy" data-logout>${ic('logout')} Sair</button></div>
+      <div class="btn-row" style="justify-content:center"><button class="btn btn-ghost" onclick="location.reload()">Verificar de novo</button><a class="btn btn-ghost" href="#/conta">Minha conta</a><button class="btn btn-navy" data-logout>${ic('logout')} Sair</button></div>
     </div></div></section>`;
   }
   const SITU = { novo: 'Novo', em_atendimento: 'Em atendimento', concluido: 'Concluído', arquivado: 'Arquivado' };
@@ -709,7 +764,7 @@
     const tabs = [['imoveis', 'Imóveis', 'home'], ['contatos', 'Pedidos de clientes', 'mail'], ['equipe', 'Equipe', 'users'], ...(adm ? [['acessos', 'Acessos', 'key'], ['config', 'Configurações', 'gear']] : [])];
     return `<section class="page-head dash-head"><div class="container dash-top">
       <div class="dash-user">${avatar({ nome: DB.user.name }, 'lg')}<div><span class="eyebrow">Área do corretor · ${adm ? 'Administrador' : 'Corretor'}</span><h1>Olá, ${esc(DB.user.name.split(' ')[0])}</h1><span class="muted small">${esc(DB.user.email)}</span></div></div>
-      <div class="btn-row"><a class="btn btn-navy" href="#/corretor/novo">${ic('plus')} Novo imóvel</a><button class="btn btn-ghost" data-logout>${ic('logout')} Sair</button></div>
+      <div class="btn-row"><a class="btn btn-navy" href="#/corretor/novo">${ic('plus')} Novo imóvel</a><a class="btn btn-ghost" href="#/conta">${ic('key')} Minha conta</a><button class="btn btn-ghost" data-logout>${ic('logout')} Sair</button></div>
     </div>
     <div class="container"><nav class="tabs">${tabs.map(([k, l, i]) => `<a class="${tab === k ? 'on' : ''}" href="#/corretor?aba=${k}">${ic(i)} ${l}</a>`).join('')}</nav></div></section>
     <section class="section pt-sm"><div class="container" id="painel-body">
@@ -961,6 +1016,7 @@
     else if (a === 'anunciar') { html = pageAnunciar(); mount = mountAnunciar; nav = a; }
     else if (a === 'contato') { html = pageContato(params); mount = mountContato; nav = a; }
     else if (a === 'equipe') html = pageEquipe();
+    else if (a === 'conta') { html = pageConta(params); mount = () => mountConta(params); }
     else if (a === 'sobre') { html = pageSobre(); nav = 'sobre'; }
     else if (a === 'favoritos') html = pageFavoritos();
     else if (a === 'comparar') html = pageComparar();
@@ -1062,7 +1118,11 @@
   (async function start() {
     try { await DB.load(); }
     catch (e) { console.error(e); app.innerHTML = `<section class="section"><div class="container">${empty('Não foi possível carregar os imóveis', 'Verifique sua conexão e recarregue a página.', '<button class="btn btn-gold" onclick="location.reload()">Recarregar</button>')}</div></section>`; return; }
-    fillChrome(); updateBadges(); updateAgentLink(); route();
+    fillChrome(); updateBadges(); updateAgentLink();
+    const acao = new URLSearchParams(location.search).get('acao');
+    if (acao) { history.replaceState(null, '', location.pathname + '#/conta?acao=' + encodeURIComponent(acao)); }
+    else if (DB.recuperando) { history.replaceState(null, '', location.pathname + '#/conta?acao=senha'); }
+    route();
     
   })();
 })();

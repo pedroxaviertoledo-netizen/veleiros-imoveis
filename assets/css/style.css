@@ -1277,3 +1277,6 @@ input:focus, select:focus, textarea:focus { border-color: var(--brand-2) !import
 [data-theme="dark"] .eyebrow, [data-theme="dark"] .sh-n, [data-theme="dark"] .card-code { color: color-mix(in srgb, var(--brand-2) 60%, #fff); }
 .form input[type=color] { padding: .25rem !important; height: 46px; cursor: pointer; }
 [hidden] { display: none !important; }
+.sec-row { display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: 1rem 0; border-top: 1px solid var(--line); flex-wrap: wrap; }
+.sec-row p { margin: .2rem 0 0; }
+.btn-danger { background: var(--danger) !important; border-color: var(--danger) !important; color: #fff !important; }
