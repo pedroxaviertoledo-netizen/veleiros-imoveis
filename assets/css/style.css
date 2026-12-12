@@ -1291,3 +1291,6 @@ input:focus, select:focus, textarea:focus { border-color: var(--brand-2) !import
 .h4-img .h4-top { border-color: rgba(255,255,255,.25); }
 .h4-img .kicker, .h4-img .h4-top .kicker { color: rgba(255,255,255,.8) !important; }
 .h4-img .s4 { border-color: transparent; box-shadow: 0 30px 60px -30px rgba(0,0,0,.6); color: var(--text); }
+.h4-bg img { object-position: center 70%; }
+.h4-bg::after { background: linear-gradient(90deg, rgba(5,14,28,.8) 0%, rgba(5,14,28,.5) 50%, rgba(5,14,28,.18) 100%), linear-gradient(0deg, rgba(5,14,28,.5), transparent 45%) !important; }
+@media (max-width: 720px) { .h4-bg::after { background: linear-gradient(180deg, rgba(5,14,28,.55) 0%, rgba(5,14,28,.75) 100%) !important; } }
