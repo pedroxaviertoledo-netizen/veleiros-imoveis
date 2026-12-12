@@ -668,7 +668,7 @@
     return `<section class="section"><div class="container"><div class="panel login reveal">
       <div class="login-ic">${ic('key')}</div>
       <h1>Área do corretor</h1>
-      <p class="muted">${cad ? 'Crie o seu acesso. Um administrador da Veleiros precisa aprovar antes de você poder editar o site.' : 'Entre com o e-mail e a senha cadastrados para gerenciar imóveis, pedidos de clientes e a equipe.'}</p>
+      <p class="muted">${cad ? 'Crie o seu acesso com e-mail e senha. Um administrador da Veleiros precisa aprovar antes de você poder editar o site.' : 'Entre com o e-mail e a senha cadastrados para gerenciar imóveis, pedidos de clientes e a equipe.'}</p>
       <form class="form" id="login-form" data-modo="${cad ? 'cadastrar' : 'entrar'}">
         ${cad ? '<div class="field"><label>Nome completo</label><input name="nome" required autocomplete="name"></div>' : ''}
         <div class="field"><label>E-mail</label><input name="email" type="email" required autocomplete="email"></div>

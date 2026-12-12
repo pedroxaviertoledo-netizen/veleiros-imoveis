@@ -65,9 +65,11 @@
     return DB.user;
   };
   DB.signup = async function (nome, email, senha) {
-    const data = ok(await sb.auth.signUp({ email: email.trim(), password: senha, options: { data: { nome: nome.trim() }, emailRedirectTo: location.href.split('#')[0] + '#/corretor' } }));
-    if (data.session) await DB.load();
-    return { precisaConfirmar: !data.session };
+    const data = ok(await sb.auth.signUp({ email: email.trim(), password: senha, options: { data: { nome: nome.trim() } } }));
+    // o e-mail já é confirmado no cadastro; se o Supabase não devolveu sessão, entra direto com a senha
+    if (!data.session) ok(await sb.auth.signInWithPassword({ email: email.trim(), password: senha }));
+    await DB.load();
+    return { precisaConfirmar: false };
   };
   DB.logout = async function () { await sb.auth.signOut(); DB.user = null; };
   DB.hasToken = () => false;

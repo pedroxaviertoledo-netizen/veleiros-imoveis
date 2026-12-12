@@ -18,15 +18,9 @@ Fotos enviadas pelo painel ficam no Storage, bucket `imoveis`. Tudo é protegido
 
 ## Acesso da equipe
 
-1. Em **Área do corretor → Criar acesso**, a pessoa cadastra nome, e-mail e senha e confirma o e-mail.
+1. Em **Área do corretor → Criar acesso**, a pessoa cadastra nome, e-mail e senha (não há link de confirmação por e-mail).
 2. **A primeira conta criada vira administrador.** As seguintes ficam *aguardando aprovação*.
 3. O administrador libera em **Área do corretor → Acessos** (Corretor ou Administrador).
-
-## Ajuste necessário no painel do Supabase
-
-Em **Authentication → URL Configuration**, coloque em *Site URL* e em *Redirect URLs*:
-`https://pedroxaviertoledo-netizen.github.io/veleiros-imoveis/`
-(É para onde o link de confirmação de e-mail leva.)
 
 ## Estrutura
 
