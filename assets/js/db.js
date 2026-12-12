@@ -1,163 +1,136 @@
 /* =========================================================
-   VELEIROS — banco de dados no próprio repositório GitHub
-   Leitura: arquivos data/*.json publicados no GitHub Pages.
-   Escrita (corretores): API do GitHub com token pessoal;
-   cada alteração vira um commit e o Pages republica sozinho.
+   VELEIROS — camada de dados no Supabase
+   Tabelas: config, equipe, imoveis, contatos, perfis
+   Fotos: Storage, bucket "imoveis" (público para leitura)
+   A chave abaixo é a chave PÚBLICA do projeto; a segurança
+   vem das regras RLS definidas no banco.
    ========================================================= */
 (function () {
   'use strict';
-  const TOKEN_KEY = 'vel_gh_token';
-  const API = 'https://api.github.com';
+  const SUPABASE_URL = 'https://igywdhdreachycsetptx.supabase.co';
+  const SUPABASE_KEY = 'sb_publishable_y8EIjjheSqj8D6bkdILeHA_Itv-D0wm';
+  const BUCKET = 'imoveis';
 
-  const DB = {
-    config: null,
-    imoveis: [],
-    equipe: [],
-    user: null,       // { login, name, avatar_url } quando um corretor entra
-    fresh: false,     // true quando os dados vieram direto do repositório (API)
+  const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, {
+    auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true },
+  });
+
+  const DB = { sb, config: null, imoveis: [], equipe: [], user: null };
+
+  const COLS_IMOVEL = ['id', 'titulo', 'tipo', 'finalidade', 'status', 'destaque', 'lancamento', 'publicado', 'preco', 'condominio', 'iptu', 'area', 'quartos', 'suites', 'banheiros', 'vagas', 'endereco', 'bairro', 'cidade', 'lat', 'lng', 'descricao', 'caracteristicas', 'aceita_financiamento', 'aceita_permuta', 'fotos', 'corretor', 'link_original', 'criado'];
+  const COLS_EQUIPE = ['id', 'nome', 'cargo', 'creci', 'telefone', 'whatsapp', 'email', 'foto', 'bio', 'ordem'];
+
+  const traduz = (e) => {
+    const m = String((e && (e.message || e.error_description)) || e || '');
+    if (/Invalid login credentials/i.test(m)) return 'E-mail ou senha incorretos.';
+    if (/Email not confirmed/i.test(m)) return 'Confirme o seu e-mail pelo link que enviamos antes de entrar.';
+    if (/User already registered/i.test(m)) return 'Este e-mail já tem cadastro. Use "Entrar".';
+    if (/Password should be at least/i.test(m)) return 'A senha precisa ter pelo menos 6 caracteres.';
+    if (/row-level security|permission denied/i.test(m)) return 'Você não tem permissão para fazer isso. Peça acesso ao administrador.';
+    if (/rate limit/i.test(m)) return 'Muitas tentativas. Aguarde um pouco e tente de novo.';
+    if (/Failed to fetch|NetworkError/i.test(m)) return 'Sem conexão com o servidor. Verifique a internet.';
+    return m || 'Algo deu errado.';
   };
+  const ok = ({ data, error }) => { if (error) throw new Error(traduz(error)); return data; };
+  const pick = (o, cols) => Object.fromEntries(cols.filter((c) => o[c] !== undefined).map((c) => [c, o[c]]));
+  const num = (v) => (v === null || v === undefined || v === '' ? 0 : Number(v));
+  const normImovel = (r) => ({ ...r, preco: num(r.preco), condominio: num(r.condominio), iptu: num(r.iptu), area: num(r.area), caracteristicas: r.caracteristicas || [], fotos: r.fotos || [] });
 
-  // ---------- utilidades ----------
-  const b64encode = (str) => {
-    const bytes = new TextEncoder().encode(str);
-    let bin = ''; bytes.forEach((b) => { bin += String.fromCharCode(b); });
-    return btoa(bin);
-  };
-  const b64decode = (b64) => {
-    const bin = atob(b64.replace(/\n/g, ''));
-    const bytes = Uint8Array.from(bin, (c) => c.charCodeAt(0));
-    return new TextDecoder().decode(bytes);
-  };
-  const getToken = () => { try { return localStorage.getItem(TOKEN_KEY) || ''; } catch { return ''; } };
-  const setToken = (t) => { try { t ? localStorage.setItem(TOKEN_KEY, t) : localStorage.removeItem(TOKEN_KEY); } catch {} };
-  const repo = () => DB.config.repo;
-
-  async function gh(path, opts = {}) {
-    const token = getToken();
-    const res = await fetch(API + path, {
-      ...opts,
-      headers: {
-        Accept: 'application/vnd.github+json',
-        'X-GitHub-Api-Version': '2022-11-28',
-        ...(token ? { Authorization: 'Bearer ' + token } : {}),
-        ...(opts.body ? { 'Content-Type': 'application/json' } : {}),
-        ...(opts.headers || {}),
-      },
-      cache: 'no-store',
-    });
-    if (!res.ok) {
-      let msg = 'Erro ' + res.status;
-      try { const j = await res.json(); if (j.message) msg = j.message; } catch {}
-      const err = new Error(traduz(res.status, msg)); err.status = res.status; throw err;
-    }
-    return res.status === 204 ? null : res.json();
-  }
-  function traduz(status, msg) {
-    if (status === 401) return 'Token inválido ou expirado. Gere um novo token no GitHub.';
-    if (status === 403 && /rate limit/i.test(msg)) return 'Limite de acessos ao GitHub atingido. Tente de novo em alguns minutos.';
-    if (status === 403) return 'Este token não tem permissão para alterar o repositório.';
-    if (status === 404) return 'Repositório ou arquivo não encontrado (confira se o token tem acesso a ele).';
-    if (status === 409) return 'Outra pessoa salvou ao mesmo tempo. Recarregue e tente de novo.';
-    if (status === 422) return 'O GitHub recusou os dados enviados: ' + msg;
-    return msg;
-  }
-
-  // lê um arquivo JSON do repositório pela API (sempre atualizado)
-  async function readRepoJson(path) {
-    const r = repo();
-    const j = await gh(`/repos/${r.owner}/${r.name}/contents/${path}?ref=${r.branch}`);
-    return { data: JSON.parse(b64decode(j.content)), sha: j.sha };
-  }
-  // grava um arquivo (texto ou base64) no repositório
-  async function putFile(path, contentB64, message, sha) {
-    const r = repo();
-    return gh(`/repos/${r.owner}/${r.name}/contents/${path}`, {
-      method: 'PUT',
-      body: JSON.stringify({ message, content: contentB64, branch: r.branch, ...(sha ? { sha } : {}) }),
-    });
-  }
-  async function getSha(path) {
-    const r = repo();
-    try { const j = await gh(`/repos/${r.owner}/${r.name}/contents/${path}?ref=${r.branch}`); return j.sha; }
-    catch (e) { if (e.status === 404) return null; throw e; }
-  }
-  // grava um JSON relendo o sha mais recente (evita conflito)
-  async function writeJson(path, data, message) {
-    const sha = await getSha(path);
-    return putFile(path, b64encode(JSON.stringify(data, null, 1) + '\n'), message, sha);
-  }
-
-  // ---------- carga ----------
-  async function loadPublic(file) {
-    const r = await fetch(`data/${file}?v=${Date.now()}`, { cache: 'no-store' });
-    if (!r.ok) throw new Error('Não foi possível carregar ' + file);
-    return r.json();
+  // ---------- sessão ----------
+  async function carregaUsuario() {
+    const { data: { session } } = await sb.auth.getSession();
+    if (!session) { DB.user = null; return null; }
+    const u = session.user;
+    const { data: perfil } = await sb.from('perfis').select('nome, email, papel').eq('user_id', u.id).maybeSingle();
+    const papel = perfil?.papel || 'pendente';
+    DB.user = { id: u.id, email: u.email, login: u.email, name: perfil?.nome || u.user_metadata?.nome || u.email.split('@')[0], papel, equipe: papel === 'corretor' || papel === 'admin', admin: papel === 'admin' };
+    return DB.user;
   }
 
   DB.load = async function () {
-    DB.config = await loadPublic('config.json');
-    if (getToken()) {
-      try {
-        await DB.verify();
-        const [im, eq] = await Promise.all([readRepoJson('data/imoveis.json'), readRepoJson('data/equipe.json')]);
-        DB.imoveis = im.data; DB.equipe = eq.data; DB.fresh = true;
-        return;
-      } catch (e) { console.warn('Leitura pela API falhou, usando arquivos publicados.', e); }
-    }
-    const [im, eq] = await Promise.all([loadPublic('imoveis.json'), loadPublic('equipe.json')]);
-    DB.imoveis = im; DB.equipe = eq; DB.fresh = false;
+    await carregaUsuario();
+    const [cfg, eq, im] = await Promise.all([
+      sb.from('config').select('dados').eq('id', 1).maybeSingle(),
+      sb.from('equipe').select('*').order('ordem').order('nome'),
+      sb.from('imoveis').select('*').order('criado', { ascending: false }),
+    ]);
+    DB.config = ok(cfg)?.dados || {};
+    DB.equipe = ok(eq) || [];
+    DB.imoveis = (ok(im) || []).map(normImovel);
   };
 
-  // ---------- sessão do corretor ----------
-  DB.verify = async function () {
-    const r = repo();
-    const [user, rp] = await Promise.all([gh('/user'), gh(`/repos/${r.owner}/${r.name}`)]);
-    if (!rp.permissions || !rp.permissions.push) { const e = new Error('Este token não tem permissão de escrita no repositório da Veleiros.'); e.status = 403; throw e; }
-    DB.user = { login: user.login, name: user.name || user.login, avatar_url: user.avatar_url, admin: !!rp.permissions.admin };
+  DB.login = async function (email, senha) {
+    ok(await sb.auth.signInWithPassword({ email: email.trim(), password: senha }));
+    await DB.load();
     return DB.user;
   };
-  DB.login = async function (token) {
-    setToken(token.trim());
-    try { await DB.verify(); await DB.load(); return DB.user; }
-    catch (e) { setToken(''); DB.user = null; throw e; }
+  DB.signup = async function (nome, email, senha) {
+    const data = ok(await sb.auth.signUp({ email: email.trim(), password: senha, options: { data: { nome: nome.trim() }, emailRedirectTo: location.href.split('#')[0] + '#/corretor' } }));
+    if (data.session) await DB.load();
+    return { precisaConfirmar: !data.session };
   };
-  DB.logout = function () { setToken(''); DB.user = null; DB.fresh = false; };
-  DB.hasToken = () => !!getToken();
+  DB.logout = async function () { await sb.auth.signOut(); DB.user = null; };
+  DB.hasToken = () => false;
+  DB.verify = carregaUsuario;
+  sb.auth.onAuthStateChange((ev) => { if (ev === 'SIGNED_OUT') DB.user = null; });
 
-  // ---------- escrita ----------
-  DB.saveImoveis = async function (list, message) {
-    await writeJson('data/imoveis.json', list, message);
-    DB.imoveis = list;
+  // ---------- gravação (compara com o estado atual e envia só o que mudou) ----------
+  async function sincroniza(tabela, atual, novo, cols) {
+    const antes = new Map(atual.map((r) => [String(r.id), JSON.stringify(pick(r, cols))]));
+    const ids = new Set(novo.map((r) => String(r.id)));
+    const mudou = novo.filter((r) => antes.get(String(r.id)) !== JSON.stringify(pick(r, cols))).map((r) => pick(r, cols));
+    const sairam = [...antes.keys()].filter((id) => !ids.has(id));
+    if (mudou.length) ok(await sb.from(tabela).upsert(mudou, { onConflict: 'id' }));
+    if (sairam.length) ok(await sb.from(tabela).delete().in('id', sairam));
+  }
+  DB.saveImoveis = async function (list) {
+    const limpa = list.map((i) => ({ ...i, lat: i.lat === '' ? null : i.lat, lng: i.lng === '' ? null : i.lng, corretor: i.corretor || null }));
+    await sincroniza('imoveis', DB.imoveis, limpa, COLS_IMOVEL);
+    DB.imoveis = limpa;
   };
-  DB.saveEquipe = async function (list, message) {
-    await writeJson('data/equipe.json', list, message);
+  DB.saveEquipe = async function (list) {
+    await sincroniza('equipe', DB.equipe, list, COLS_EQUIPE);
     DB.equipe = list;
   };
-  DB.saveConfig = async function (cfg, message) {
-    await writeJson('data/config.json', cfg, message);
+  DB.saveConfig = async function (cfg) {
+    ok(await sb.from('config').update({ dados: cfg }).eq('id', 1));
     DB.config = cfg;
   };
-  // envia uma foto (Blob JPEG) e devolve o caminho relativo publicado
+
+  // ---------- fotos ----------
   DB.uploadFoto = async function (blob, nome) {
-    const buf = new Uint8Array(await blob.arrayBuffer());
-    let bin = ''; const CH = 0x8000;
-    for (let i = 0; i < buf.length; i += CH) bin += String.fromCharCode.apply(null, buf.subarray(i, i + CH));
-    const path = `data/fotos/${nome}`;
-    await putFile(path, btoa(bin), `Foto ${nome}`);
-    return path;
+    const path = `fotos/${nome}`;
+    ok(await sb.storage.from(BUCKET).upload(path, blob, { contentType: blob.type || 'image/jpeg', upsert: false, cacheControl: '31536000' }));
+    return sb.storage.from(BUCKET).getPublicUrl(path).data.publicUrl;
   };
-  DB.deleteFile = async function (path, message) {
-    const sha = await getSha(path); if (!sha) return;
-    const r = repo();
-    await gh(`/repos/${r.owner}/${r.name}/contents/${path}`, { method: 'DELETE', body: JSON.stringify({ message, sha, branch: r.branch }) });
-  };
-  // última publicação do GitHub Pages (para avisar quando entrou no ar)
-  DB.pagesStatus = async function () {
-    const r = repo();
-    try { const j = await gh(`/repos/${r.owner}/${r.name}/pages/builds/latest`); return j.status; } catch { return null; }
+  const marcador = `/storage/v1/object/public/${BUCKET}/`;
+  DB.isOwnPhoto = (url) => String(url || '').startsWith(SUPABASE_URL + marcador);
+  DB.deleteFile = async function (url) {
+    if (!DB.isOwnPhoto(url)) return;
+    const path = decodeURIComponent(String(url).split(marcador)[1] || '');
+    if (path) ok(await sb.storage.from(BUCKET).remove([path]));
   };
 
-  // próximo código livre (VL-1001, VL-1002…)
+  // ---------- pedidos dos visitantes ----------
+  DB.contato = async function (tipo, d = {}) {
+    try {
+      const tel = String(d.tel || d.telefone || 'não informado').slice(0, 40);
+      const { error } = await sb.from('contatos').insert({
+        tipo, nome: String(d.nome || 'Visitante').slice(0, 120), telefone: tel.length < 6 ? tel.padEnd(6, ' ') : tel,
+        email: d.email ? String(d.email).slice(0, 160) : null, mensagem: d.msg ? String(d.msg).slice(0, 4000) : null,
+        imovel_id: d.imovel_id || null, dados: d.dados || {},
+      });
+      if (error) console.warn('Pedido não registrado:', error.message);
+    } catch (e) { console.warn(e); }
+  };
+  DB.listContatos = async () => ok(await sb.from('contatos').select('*').order('criado', { ascending: false }).limit(300));
+  DB.updateContato = async (id, patch) => ok(await sb.from('contatos').update(patch).eq('id', id));
+  DB.deleteContato = async (id) => ok(await sb.from('contatos').delete().eq('id', id));
+
+  // ---------- acessos (admin) ----------
+  DB.listPerfis = async () => ok(await sb.from('perfis').select('*').order('criado'));
+  DB.setPapel = async (user_id, papel) => ok(await sb.from('perfis').update({ papel }).eq('user_id', user_id));
+
   DB.nextId = function () {
     const n = DB.imoveis.map((i) => parseInt(String(i.id).replace(/\D/g, ''), 10) || 1000);
     return String(Math.max(1000, ...n) + 1);

@@ -404,7 +404,7 @@
   // ---------- página do imóvel ----------
   function pageImovel(id) {
     const im = byId(id);
-    if (!im || (im.publicado === false && !DB.user)) return notFound('Imóvel não encontrado', 'Ele pode ter sido vendido, alugado ou retirado do site.');
+    if (!im || (im.publicado === false && !DB.user?.equipe)) return notFound('Imóvel não encontrado', 'Ele pode ter sido vendido, alugado ou retirado do site.');
     document.title = `${im.titulo} — Cód. ${im.id} · Veleiros Imóveis`;
     const fotos = (im.fotos || []).length ? im.fotos : [PLACEHOLDER];
     const ag = corretorDe(im);
@@ -424,7 +424,7 @@
           <button class="btn btn-ghost btn-sm ${favs.has(im.id) ? 'on' : ''}" data-fav="${esc(im.id)}">${ic('heart')} <span>${favs.has(im.id) ? 'Salvo' : 'Salvar'}</span></button>
           <button class="btn btn-ghost btn-sm ${cmp.includes(im.id) ? 'on' : ''}" data-cmp="${esc(im.id)}">${ic('cols')} Comparar</button>
           <button class="btn btn-ghost btn-sm" data-share>${ic('share')} Compartilhar</button>
-          ${DB.user ? `<a class="btn btn-navy btn-sm" href="#/corretor/editar/${encodeURIComponent(im.id)}">${ic('edit')} Editar</a>` : ''}
+          ${DB.user?.equipe ? `<a class="btn btn-navy btn-sm" href="#/corretor/editar/${encodeURIComponent(im.id)}">${ic('edit')} Editar</a>` : ''}
         </div>
       </div>
       <div class="gallery g${Math.min(n, 5)}">${fotos.slice(0, 5).map((f, i) => `<button data-photo="${i}" aria-label="Ver foto ${i + 1}"><img src="${esc(fotoUrl(f))}" alt="${esc(im.titulo)} — foto ${i + 1}" ${i ? 'loading="lazy"' : ''} onerror="this.src='${PLACEHOLDER}'">${i === Math.min(n, 5) - 1 && n > 1 ? `<span class="g-more">${ic('eye')} ${n} fotos</span>` : ''}</button>`).join('')}</div>
@@ -444,7 +444,7 @@
           <span class="muted small">${im.finalidade === 'venda' ? 'Valor de venda' : 'Aluguel'}</span>
           <div class="big-price">${priceHtml(im)}</div>
           <ul class="costs">${im.condominio ? `<li><span>Condomínio</span><b>${money(im.condominio)}</b></li>` : ''}${im.iptu ? `<li><span>IPTU ${im.finalidade === 'aluguel' ? '(anual)' : ''}</span><b>${money(im.iptu)}</b></li>` : ''}${total ? `<li class="total"><span>Total mensal aprox.</span><b>${money(total)}</b></li>` : ''}</ul>
-          <a class="btn btn-wa btn-block" target="_blank" rel="noopener" href="${waLink(ag.whatsapp, msg)}">${ic('wa')} Tenho interesse</a>
+          <a class="btn btn-wa btn-block" data-interesse target="_blank" rel="noopener" href="${waLink(ag.whatsapp, msg)}">${ic('wa')} Tenho interesse</a>
           <button class="btn btn-navy btn-block" data-visita>${ic('cal')} Agendar visita</button>
           <p class="muted small center">Código do imóvel: <b>${esc(im.id)}</b></p>
         </div>
@@ -455,13 +455,14 @@
       </aside>
     </section>
     ${sim.length ? `<section class="section"><div class="container"><div class="sec-head"><div><span class="eyebrow">Você também pode gostar</span><h2>Imóveis parecidos</h2></div></div><div class="grid">${sim.map(card).join('')}</div></div></section>` : ''}
-    <div class="mobile-cta"><div><small>${im.finalidade === 'venda' ? 'Venda' : 'Aluguel'}</small><b>${priceHtml(im)}</b></div><a class="btn btn-wa" target="_blank" rel="noopener" href="${waLink(ag.whatsapp, msg)}">${ic('wa')} Interesse</a><button class="btn btn-navy" data-visita>${ic('cal')}</button></div>`;
+    <div class="mobile-cta"><div><small>${im.finalidade === 'venda' ? 'Venda' : 'Aluguel'}</small><b>${priceHtml(im)}</b></div><a class="btn btn-wa" data-interesse target="_blank" rel="noopener" href="${waLink(ag.whatsapp, msg)}">${ic('wa')} Interesse</a><button class="btn btn-navy" data-visita>${ic('cal')}</button></div>`;
   }
   function mountImovel(id) {
     const im = byId(id); if (!im) return;
     const fotos = (im.fotos || []).length ? im.fotos : [PLACEHOLDER];
     $$('[data-photo]').forEach((b) => b.addEventListener('click', () => lightbox(fotos, +b.dataset.photo, im.titulo)));
     $$('[data-visita]').forEach((b) => b.addEventListener('click', () => agendar(im)));
+    $$('[data-interesse]').forEach((a) => a.addEventListener('click', (e) => { e.preventDefault(); interesse(im, a.href); }));
     $('[data-share]')?.addEventListener('click', async () => {
       const url = `${siteUrl()}#/imovel/${im.id}`;
       if (navigator.share) { try { await navigator.share({ title: im.titulo, url }); } catch {} }
@@ -484,6 +485,12 @@
     box.addEventListener('touchend', (e) => { if (x0 == null) return; const dx = e.changedTouches[0].clientX - x0; if (Math.abs(dx) > 40) mv(dx < 0 ? 1 : -1); x0 = null; });
     show();
   }
+  function interesse(im, href) {
+    const box = openModal(`<h3>Tenho interesse</h3><p class="muted">Imóvel <b>${esc(im.id)}</b> — ${esc(im.titulo)}. Deixe seu contato e siga para o WhatsApp do corretor.</p>
+      <form class="form" id="int-form"><div class="field"><label>Seu nome</label><input name="nome" required autocomplete="name"></div><div class="field"><label>Telefone / WhatsApp</label><input name="tel" required inputmode="tel" autocomplete="tel"></div>
+      <button class="btn btn-wa btn-block" type="submit">${ic('wa')} Continuar no WhatsApp</button></form>`);
+    $('#int-form', box).addEventListener('submit', (e) => { e.preventDefault(); const d = Object.fromEntries(new FormData(e.target)); DB.contato('interesse', { nome: d.nome, tel: d.tel, imovel_id: im.id, msg: `Interesse no imóvel ${im.id}` }); window.open(href, '_blank', 'noopener'); closeModal(); toast('Recebemos seu interesse. Continue a conversa no WhatsApp.'); });
+  }
   function agendar(im) {
     const ag = corretorDe(im);
     const min = new Date(Date.now() + 864e5).toISOString().slice(0, 10);
@@ -499,6 +506,7 @@
     $('#vis-form', box).addEventListener('submit', (e) => {
       e.preventDefault(); const d = Object.fromEntries(new FormData(e.target));
       const data = new Date(d.data + 'T12:00').toLocaleDateString('pt-BR', { weekday: 'long', day: '2-digit', month: 'long' });
+      DB.contato('visita', { nome: d.nome, tel: d.tel, msg: `Visita: ${data}, ${d.per}${d.obs ? '. ' + d.obs : ''}`, imovel_id: im.id, dados: { data: d.data, periodo: d.per } });
       window.open(waLink(ag.whatsapp, `Olá! Gostaria de agendar uma visita.\n\nImóvel: ${im.id} — ${im.titulo}\nData: ${data}\nPeríodo: ${d.per}\nNome: ${d.nome}\nTelefone: ${d.tel}${d.obs ? '\nObs.: ' + d.obs : ''}`), '_blank', 'noopener');
       closeModal(); toast('Pedido de visita aberto no WhatsApp.');
     });
@@ -583,6 +591,7 @@
     f.addEventListener('submit', (e) => {
       e.preventDefault(); const d = Object.fromEntries(new FormData(f)); const quer = $('[data-pill] .on', f).dataset.v;
       const txt = `Olá, Veleiros! Quero ${quer.toLowerCase()} meu imóvel.\n\nTipo: ${TIPOS[d.tipo]}\nLocal: ${d.bairro}${d.end ? '\nEndereço: ' + d.end : ''}${d.q ? '\nQuartos: ' + d.q : ''}${d.area ? '\nÁrea: ' + d.area + ' m²' : ''}${d.valor ? '\nValor pretendido: R$ ' + d.valor : ''}${d.desc ? '\nSobre: ' + d.desc : ''}\n\nNome: ${d.nome}\nTelefone: ${d.tel}${d.email ? '\nE-mail: ' + d.email : ''}`;
+      DB.contato('anuncio', { nome: d.nome, tel: d.tel, email: d.email, msg: txt, dados: { quer, tipo: d.tipo, bairro: d.bairro, valor: d.valor } });
       if (e.submitter?.value === 'mail') location.href = `mailto:${C().email}?subject=${encodeURIComponent('Quero anunciar meu imóvel')}&body=${encodeURIComponent(txt)}`;
       else window.open(waLink(C().whatsapp, txt), '_blank', 'noopener');
       toast('Obrigado! Nossa equipe vai retornar em breve.');
@@ -613,6 +622,7 @@
     $('#contato-form').addEventListener('submit', (e) => {
       e.preventDefault(); const d = Object.fromEntries(new FormData(e.target));
       const txt = `Olá, Veleiros!\n\nAssunto: ${d.assunto}\nNome: ${d.nome}\nTelefone: ${d.tel}\n\n${d.msg}`;
+      DB.contato(/encomendar/i.test(d.assunto) ? 'encomenda' : /anunciar/i.test(d.assunto) ? 'anuncio' : 'contato', { nome: d.nome, tel: d.tel, msg: `${d.assunto}\n\n${d.msg}` });
       if (e.submitter?.value === 'mail') location.href = `mailto:${C().email}?subject=${encodeURIComponent(d.assunto)}&body=${encodeURIComponent(txt)}`;
       else window.open(waLink(C().whatsapp, txt), '_blank', 'noopener');
       toast('Mensagem pronta para envio.');
@@ -653,62 +663,110 @@
   // =========================================================
   //  ÁREA DO CORRETOR (gravação no repositório)
   // =========================================================
-  function pageLogin() {
-    const r = C().repo;
+  function pageLogin(modo = 'entrar') {
+    const cad = modo === 'cadastrar';
     return `<section class="section"><div class="container"><div class="panel login reveal">
       <div class="login-ic">${ic('key')}</div>
       <h1>Área do corretor</h1>
-      <p class="muted">Cadastre e edite imóveis, fotos e a equipe. As alterações são gravadas no banco de dados do site e entram no ar em cerca de 1 minuto.</p>
-      <form class="form" id="login-form">
-        <div class="field"><label>Token de acesso do GitHub</label><input name="token" type="password" required autocomplete="off" placeholder="github_pat_…"></div>
-        <button class="btn btn-navy btn-block" type="submit">Entrar</button>
+      <p class="muted">${cad ? 'Crie o seu acesso. Um administrador da Veleiros precisa aprovar antes de você poder editar o site.' : 'Entre com o e-mail e a senha cadastrados para gerenciar imóveis, pedidos de clientes e a equipe.'}</p>
+      <form class="form" id="login-form" data-modo="${cad ? 'cadastrar' : 'entrar'}">
+        ${cad ? '<div class="field"><label>Nome completo</label><input name="nome" required autocomplete="name"></div>' : ''}
+        <div class="field"><label>E-mail</label><input name="email" type="email" required autocomplete="email"></div>
+        <div class="field"><label>Senha</label><input name="senha" type="password" required minlength="6" autocomplete="${cad ? 'new-password' : 'current-password'}"></div>
+        <button class="btn btn-navy btn-block" type="submit">${cad ? 'Criar acesso' : 'Entrar'}</button>
       </form>
-      <details class="help"><summary>Como conseguir um token?</summary><ol>
-        <li>Entre na sua conta do GitHub (ela precisa ter acesso ao repositório <b>${esc(r.owner)}/${esc(r.name)}</b>).</li>
-        <li>Abra <a target="_blank" rel="noopener" href="https://github.com/settings/personal-access-tokens/new">Settings → Developer settings → Fine-grained tokens → Generate new token</a>.</li>
-        <li>Em <b>Repository access</b>, escolha <i>Only select repositories</i> → <b>${esc(r.name)}</b>.</li>
-        <li>Em <b>Permissions → Contents</b>, escolha <b>Read and write</b>. Gere o token e cole aqui.</li>
-      </ol><p class="muted small">O token fica salvo só neste navegador. Em computador compartilhado, clique em <b>Sair</b> ao terminar.</p></details>
+      <p class="small" style="margin-top:1.2rem">${cad ? 'Já tem acesso? <a class="link-u" href="#/corretor">Entrar</a>' : 'Ainda não tem acesso? <a class="link-u" href="#/corretor?cadastro=1">Criar acesso</a>'}</p>
     </div></div></section>`;
   }
   function mountLogin() {
-    $('#login-form').addEventListener('submit', async (e) => {
-      e.preventDefault(); const b = $('button', e.target); b.disabled = true; b.textContent = 'Verificando…';
-      try { await DB.login(e.target.token.value); toast(`Bem-vindo, ${DB.user.name}!`); route(); updateAgentLink(); }
-      catch (err) { toast(err.message, 'err'); b.disabled = false; b.textContent = 'Entrar'; }
+    const f = $('#login-form');
+    f.addEventListener('submit', async (e) => {
+      e.preventDefault(); const d = Object.fromEntries(new FormData(f)); const b = $('button', f); const txt = b.textContent; b.disabled = true; b.textContent = 'Aguarde…';
+      try {
+        if (f.dataset.modo === 'cadastrar') {
+          const r = await DB.signup(d.nome, d.email, d.senha);
+          if (r.precisaConfirmar) { app.innerHTML = `<section class="section"><div class="container">${empty('Confirme o seu e-mail', `Enviamos um link de confirmação para ${esc(d.email)}. Depois de confirmar, volte aqui e entre com a sua senha.`, '<a class="btn btn-navy" href="#/corretor">Ir para o login</a>')}</div></section>`; return; }
+        } else await DB.login(d.email, d.senha);
+        toast(`Bem-vindo, ${DB.user.name.split(' ')[0]}!`); updateAgentLink(); location.hash = '#/corretor'; route();
+      } catch (err) { toast(err.message, 'err'); b.disabled = false; b.textContent = txt; }
     });
   }
-
+  function pagePendente() {
+    const u = DB.user;
+    return `<section class="section"><div class="container"><div class="panel login">
+      <div class="login-ic">${ic('clock')}</div><h1>${u.papel === 'bloqueado' ? 'Acesso bloqueado' : 'Aguardando aprovação'}</h1>
+      <p class="muted">${u.papel === 'bloqueado' ? 'O seu acesso foi desativado por um administrador.' : `Seu cadastro (${esc(u.email)}) foi recebido. Assim que um administrador da Veleiros aprovar, esta página passa a mostrar o painel.`}</p>
+      <div class="btn-row" style="justify-content:center"><button class="btn btn-ghost" onclick="location.reload()">Verificar de novo</button><button class="btn btn-navy" data-logout>${ic('logout')} Sair</button></div>
+    </div></div></section>`;
+  }
+  const SITU = { novo: 'Novo', em_atendimento: 'Em atendimento', concluido: 'Concluído', arquivado: 'Arquivado' };
+  const TIPO_CT = { interesse: 'Interesse em imóvel', visita: 'Pedido de visita', anuncio: 'Quer anunciar', encomenda: 'Encomenda de imóvel', contato: 'Contato', financiamento: 'Financiamento' };
   function pagePainel(p) {
     const tab = p.get('aba') || 'imoveis';
+    const adm = DB.user.admin;
     const q = norm(p.get('q') || '');
     const ims = ordenar(DB.imoveis, '').filter((i) => !q || norm(`${i.id} ${i.titulo} ${i.bairro}`).includes(q));
-    const exemplos = DB.imoveis.filter((i) => i.exemplo).length;
+    const tabs = [['imoveis', 'Imóveis', 'home'], ['contatos', 'Pedidos de clientes', 'mail'], ['equipe', 'Equipe', 'users'], ...(adm ? [['acessos', 'Acessos', 'key'], ['config', 'Configurações', 'gear']] : [])];
     return `<section class="page-head dash-head"><div class="container dash-top">
-      <div class="dash-user"><img class="avatar lg" src="${esc(DB.user.avatar_url)}" alt=""><div><span class="eyebrow">Área do corretor</span><h1>Olá, ${esc(DB.user.name.split(' ')[0])}</h1><span class="muted small">Conectado como @${esc(DB.user.login)} · banco: ${esc(C().repo.owner)}/${esc(C().repo.name)}</span></div></div>
-      <div class="btn-row"><a class="btn btn-gold" href="#/corretor/novo">${ic('plus')} Novo imóvel</a><button class="btn btn-ghost" data-logout>${ic('logout')} Sair</button></div>
+      <div class="dash-user">${avatar({ nome: DB.user.name }, 'lg')}<div><span class="eyebrow">Área do corretor · ${adm ? 'Administrador' : 'Corretor'}</span><h1>Olá, ${esc(DB.user.name.split(' ')[0])}</h1><span class="muted small">${esc(DB.user.email)}</span></div></div>
+      <div class="btn-row"><a class="btn btn-navy" href="#/corretor/novo">${ic('plus')} Novo imóvel</a><button class="btn btn-ghost" data-logout>${ic('logout')} Sair</button></div>
     </div>
-    <div class="container"><nav class="tabs">${[['imoveis', 'Imóveis', 'home'], ['equipe', 'Equipe', 'users'], ['config', 'Configurações', 'gear']].map(([k, l, i]) => `<a class="${tab === k ? 'on' : ''}" href="#/corretor?aba=${k}">${ic(i)} ${l}</a>`).join('')}</nav></div></section>
-    <section class="section pt-sm"><div class="container">
+    <div class="container"><nav class="tabs">${tabs.map(([k, l, i]) => `<a class="${tab === k ? 'on' : ''}" href="#/corretor?aba=${k}">${ic(i)} ${l}</a>`).join('')}</nav></div></section>
+    <section class="section pt-sm"><div class="container" id="painel-body">
       ${tab === 'imoveis' ? `
         <div class="kpis">${[['Publicados', DB.imoveis.filter((i) => i.publicado !== false).length], ['À venda', DB.imoveis.filter((i) => i.finalidade === 'venda').length], ['Para alugar', DB.imoveis.filter((i) => i.finalidade === 'aluguel').length], ['Ocultos', DB.imoveis.filter((i) => i.publicado === false).length]].map(([l, n]) => `<div class="panel kpi"><b>${n}</b><span>${l}</span></div>`).join('')}</div>
-        ${exemplos ? `<div class="note">Há <b>${exemplos}</b> imóve${exemplos === 1 ? 'l' : 'is'} de exemplo no site. <button class="btn btn-ghost btn-sm" data-rm-exemplos>${ic('trash')} Remover exemplos</button></div>` : ''}
         <form class="dash-search" id="dash-q"><div class="input-ic">${ic('search')}<input name="q" value="${esc(p.get('q') || '')}" placeholder="Buscar por código, título ou bairro"></div></form>
         <div class="list">${ims.map((i) => `<div class="list-item ${i.publicado === false ? 'off' : ''}">
           <img src="${esc(cover(i))}" alt="" onerror="this.src='${PLACEHOLDER}'">
           <div class="li-body"><b>${esc(i.titulo)}</b><span class="muted small">${esc(i.id)} · ${FIN[i.finalidade]} · ${esc(loc(i))} · ${priceTxt(i)}</span>
-            <span class="li-tags">${i.publicado === false ? '<span class="tag tag-dark">Oculto</span>' : '<span class="tag tag-ok">No ar</span>'}${i.destaque ? '<span class="tag tag-gold">Destaque</span>' : ''}${i.lancamento ? '<span class="tag tag-light">Lançamento</span>' : ''}${i.status !== 'disponivel' ? `<span class="tag tag-light">${STATUS[i.status] || ''}</span>` : ''}${i.exemplo ? '<span class="tag tag-light">Exemplo</span>' : ''}</span></div>
+            <span class="li-tags">${i.publicado === false ? '<span class="tag tag-dark">Oculto</span>' : '<span class="tag tag-ok">No ar</span>'}${i.destaque ? '<span class="tag tag-gold">Destaque</span>' : ''}${i.lancamento ? '<span class="tag tag-light">Lançamento</span>' : ''}${i.status !== 'disponivel' ? `<span class="tag tag-light">${STATUS[i.status] || ''}</span>` : ''}</span></div>
           <div class="li-actions">
             <button class="icon-btn sm" title="${i.publicado === false ? 'Publicar' : 'Ocultar'}" data-toggle-pub="${esc(i.id)}">${ic(i.publicado === false ? 'eye' : 'eyeoff')}</button>
             <button class="icon-btn sm ${i.destaque ? 'gold' : ''}" title="Destaque" data-toggle-dest="${esc(i.id)}">${ic('star')}</button>
             <a class="icon-btn sm" title="Ver" href="#/imovel/${encodeURIComponent(i.id)}">${ic('arrow')}</a>
             <a class="icon-btn sm" title="Editar" href="#/corretor/editar/${encodeURIComponent(i.id)}">${ic('edit')}</a>
             <button class="icon-btn sm danger" title="Excluir" data-del="${esc(i.id)}">${ic('trash')}</button>
-          </div></div>`).join('') || empty('Nenhum imóvel', 'Cadastre o primeiro imóvel da Veleiros.', '<a class="btn btn-gold" href="#/corretor/novo">Novo imóvel</a>')}</div>` : ''}
-      ${tab === 'equipe' ? `<div class="sec-head"><div><h2 class="h3">Corretores</h2><p class="muted small">Aparecem na página da equipe e como responsáveis pelos imóveis.</p></div><button class="btn btn-navy" data-membro="">${ic('plus')} Adicionar</button></div>
-        <div class="list">${DB.equipe.map((m) => `<div class="list-item">${avatar(m, 'lg')}<div class="li-body"><b>${esc(m.nome)}</b><span class="muted small">${esc(m.cargo || '')}${m.creci ? ' · ' + esc(m.creci) : ''} · ${DB.imoveis.filter((i) => i.corretor === m.id).length} imóveis</span></div><div class="li-actions"><button class="icon-btn sm" data-membro="${esc(m.id)}">${ic('edit')}</button>${m.id !== 'central' ? `<button class="icon-btn sm danger" data-del-membro="${esc(m.id)}">${ic('trash')}</button>` : ''}</div></div>`).join('')}</div>` : ''}
-      ${tab === 'config' ? configForm() : ''}
+          </div></div>`).join('') || empty('Nenhum imóvel', 'Cadastre o primeiro imóvel da Veleiros.', '<a class="btn btn-navy" href="#/corretor/novo">Novo imóvel</a>')}</div>` : ''}
+      ${tab === 'contatos' ? '<div id="ct-box"><div class="skeleton" style="height:240px"></div></div>' : ''}
+      ${tab === 'acessos' && adm ? '<div id="ac-box"><div class="skeleton" style="height:200px"></div></div>' : ''}
+      ${tab === 'equipe' ? `<div class="sec-head"><div><h2 class="h3">Corretores</h2><p class="muted small">Aparecem na página da equipe e como responsáveis pelos imóveis.</p></div>${adm ? `<button class="btn btn-navy" data-membro="">${ic('plus')} Adicionar</button>` : ''}</div>
+        <div class="list">${DB.equipe.map((m) => `<div class="list-item">${avatar(m, 'lg')}<div class="li-body"><b>${esc(m.nome)}</b><span class="muted small">${esc(m.cargo || '')}${m.creci ? ' · ' + esc(m.creci) : ''} · ${DB.imoveis.filter((i) => i.corretor === m.id).length} imóveis</span></div><div class="li-actions">${adm ? `<button class="icon-btn sm" data-membro="${esc(m.id)}">${ic('edit')}</button>${m.id !== 'central' ? `<button class="icon-btn sm danger" data-del-membro="${esc(m.id)}">${ic('trash')}</button>` : ''}` : ''}</div></div>`).join('')}</div>` : ''}
+      ${tab === 'config' && adm ? configForm() : ''}
     </div></section>`;
+  }
+  async function mountContatos() {
+    const box = $('#ct-box'); if (!box) return;
+    try {
+      const L = await DB.listContatos();
+      const f = new URLSearchParams(location.hash.split('?')[1] || '').get('sit') || 'abertos';
+      const vis = L.filter((c) => (f === 'abertos' ? ['novo', 'em_atendimento'].includes(c.situacao) : f === 'todos' ? true : c.situacao === f));
+      box.innerHTML = `<div class="kpis">${[['Novos', L.filter((c) => c.situacao === 'novo').length], ['Em atendimento', L.filter((c) => c.situacao === 'em_atendimento').length], ['Concluídos', L.filter((c) => c.situacao === 'concluido').length], ['Total', L.length]].map(([l, n]) => `<div class="panel kpi"><b>${n}</b><span>${l}</span></div>`).join('')}</div>
+        <div class="seg seg-page" style="margin:0 0 1rem">${[['abertos', 'Abertos'], ['concluido', 'Concluídos'], ['arquivado', 'Arquivados'], ['todos', 'Todos']].map(([k, l]) => `<a class="${f === k ? 'on' : ''}" href="#/corretor?aba=contatos&sit=${k}">${l}</a>`).join('')}</div>
+        <div class="list">${vis.map((c) => { const im = c.imovel_id ? byId(c.imovel_id) : null; const quando = new Date(c.criado).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+          return `<div class="list-item ct"><span class="avatar lg">${ic(c.tipo === 'visita' ? 'cal' : c.tipo === 'anuncio' ? 'home' : 'mail')}</span>
+          <div class="li-body"><b>${esc(c.nome)} <span class="muted small">· ${esc(TIPO_CT[c.tipo] || c.tipo)} · ${quando}</span></b>
+            <span class="small">${esc(c.telefone)}${c.email ? ' · ' + esc(c.email) : ''}${im ? ` · <a class="link-u" href="#/imovel/${encodeURIComponent(im.id)}">${esc(im.id)} — ${esc(im.titulo)}</a>` : ''}</span>
+            ${c.mensagem ? `<span class="muted small" style="white-space:pre-wrap">${esc(c.mensagem)}</span>` : ''}
+            <span class="li-tags"><span class="tag ${c.situacao === 'novo' ? 'tag-gold' : 'tag-light'}">${SITU[c.situacao]}</span>${c.responsavel ? `<span class="tag tag-light">${esc((DB.equipe.find((m) => m.id === c.responsavel) || {}).nome || '')}</span>` : ''}</span></div>
+          <div class="li-actions"><a class="icon-btn sm" title="Responder no WhatsApp" target="_blank" rel="noopener" href="${waLink(digits(c.telefone).length >= 10 ? (digits(c.telefone).startsWith('55') ? digits(c.telefone) : '55' + digits(c.telefone)) : C().whatsapp, `Olá, ${c.nome.split(' ')[0]}! Aqui é da Veleiros Imóveis.`)}">${ic('wa')}</a>
+            <select class="ct-sit" data-ct="${c.id}" aria-label="Situação">${Object.entries(SITU).map(([k, l]) => `<option value="${k}" ${k === c.situacao ? 'selected' : ''}>${l}</option>`).join('')}</select></div></div>`; }).join('') || empty('Nenhum pedido aqui', 'Pedidos de visita, interesse, anúncio e contato feitos no site aparecem nesta lista.')}</div>`;
+      $$('.ct-sit', box).forEach((s) => s.addEventListener('change', async () => {
+        const meu = DB.equipe.find((m) => m.user_id === DB.user.id);
+        try { await DB.updateContato(+s.dataset.ct, { situacao: s.value, ...(s.value === 'em_atendimento' && meu ? { responsavel: meu.id } : {}) }); toast('Pedido atualizado.'); mountContatos(); }
+        catch (e) { toast(e.message, 'err'); }
+      }));
+    } catch (e) { box.innerHTML = empty('Não foi possível carregar os pedidos', e.message); }
+  }
+  async function mountAcessos() {
+    const box = $('#ac-box'); if (!box) return;
+    try {
+      const L = await DB.listPerfis();
+      const PAP = { pendente: 'Aguardando aprovação', corretor: 'Corretor', admin: 'Administrador', bloqueado: 'Bloqueado' };
+      box.innerHTML = `<p class="muted small" style="margin-bottom:1rem">Quem cria acesso em "Área do corretor → Criar acesso" aparece aqui como <b>Aguardando aprovação</b>. Mude para <b>Corretor</b> para liberar o painel, ou <b>Administrador</b> para também gerenciar acessos, equipe e configurações.</p>
+        <div class="list">${L.map((u) => `<div class="list-item">${avatar({ nome: u.nome || u.email }, 'lg')}<div class="li-body"><b>${esc(u.nome || '—')}</b><span class="muted small">${esc(u.email)} · desde ${new Date(u.criado).toLocaleDateString('pt-BR')}</span></div>
+          <div class="li-actions">${u.user_id === DB.user.id ? '<span class="tag tag-light">Você</span>' : `<select class="ac-pap" data-u="${u.user_id}">${Object.entries(PAP).map(([k, l]) => `<option value="${k}" ${k === u.papel ? 'selected' : ''}>${l}</option>`).join('')}</select>`}</div></div>`).join('')}</div>`;
+      $$('.ac-pap', box).forEach((s) => s.addEventListener('change', async () => { try { await DB.setPapel(s.dataset.u, s.value); toast('Permissão atualizada.'); } catch (e) { toast(e.message, 'err'); mountAcessos(); } }));
+    } catch (e) { box.innerHTML = empty('Não foi possível carregar os acessos', e.message); }
   }
   function configForm() {
     const c = C();
@@ -723,14 +781,14 @@
       <div class="field"><label>Juros ao ano usados no simulador (%)</label><input name="taxa" value="${esc(String(c.taxa_juros_anual).replace('.', ','))}"></div>
       <button class="btn btn-navy" type="submit">Salvar configurações</button></form></div>`;
   }
-  async function salvar(fn, msg, okMsg = 'Salvo! O site atualiza em cerca de 1 minuto.') {
+  async function salvar(fn, msg, okMsg = 'Salvo! A alteração já está no site.') {
     const ov = document.createElement('div'); ov.className = 'saving'; ov.innerHTML = `<div class="spinner"></div><span>${esc(msg)}</span>`; document.body.append(ov);
     try { await fn((t) => { $('span', ov).textContent = t; }); toast(okMsg); return true; }
     catch (e) { console.error(e); toast(e.message || 'Não foi possível salvar.', 'err'); return false; }
     finally { ov.remove(); }
   }
   function mountPainel(p) {
-    $('[data-logout]').addEventListener('click', () => { DB.logout(); updateAgentLink(); DB.load().then(route); toast('Você saiu da Área do corretor.'); });
+    mountContatos(); mountAcessos();
     $('#dash-q')?.addEventListener('submit', (e) => { e.preventDefault(); location.hash = '#/corretor?aba=imoveis&q=' + encodeURIComponent(e.target.q.value); });
     const upd = (id, patch, msg) => salvar(async () => { const list = DB.imoveis.map((i) => (i.id === id ? { ...i, ...patch, atualizado: new Date().toISOString() } : i)); await DB.saveImoveis(list, msg); }, 'Salvando…').then(route);
     $$('[data-toggle-pub]').forEach((b) => b.addEventListener('click', () => { const im = byId(b.dataset.togglePub); upd(im.id, { publicado: im.publicado === false }, `${im.publicado === false ? 'Publica' : 'Oculta'} ${im.id}`); }));
@@ -738,7 +796,7 @@
     $$('[data-del]').forEach((b) => b.addEventListener('click', () => {
       const im = byId(b.dataset.del);
       const box = openModal(`<h3>Excluir imóvel?</h3><p class="muted"><b>${esc(im.id)}</b> — ${esc(im.titulo)} será removido do site, junto com as fotos enviadas. Isso não pode ser desfeito pelo site.</p><p class="muted small">Se ele só foi vendido ou alugado, prefira mudar o status ou ocultar.</p><div class="btn-row end"><button class="btn btn-ghost" data-close>Cancelar</button><button class="btn btn-danger" id="del-ok">${ic('trash')} Excluir</button></div>`);
-      $('#del-ok', box).onclick = async () => { closeModal(); await salvar(async (st) => { await DB.saveImoveis(DB.imoveis.filter((i) => i.id !== im.id), `Exclui ${im.id}`); for (const f of im.fotos || []) if (String(f).startsWith('data/fotos/')) { st('Removendo fotos…'); try { await DB.deleteFile(f, `Remove foto de ${im.id}`); } catch {} } }, 'Excluindo…', 'Imóvel excluído.'); route(); };
+      $('#del-ok', box).onclick = async () => { closeModal(); await salvar(async (st) => { await DB.saveImoveis(DB.imoveis.filter((i) => i.id !== im.id), `Exclui ${im.id}`); for (const f of im.fotos || []) if (DB.isOwnPhoto(f)) { st('Removendo fotos…'); try { await DB.deleteFile(f, `Remove foto de ${im.id}`); } catch {} } }, 'Excluindo…', 'Imóvel excluído.'); route(); };
     }));
     $('[data-rm-exemplos]')?.addEventListener('click', () => {
       const box = openModal(`<h3>Remover imóveis de exemplo?</h3><p class="muted">Os ${DB.imoveis.filter((i) => i.exemplo).length} imóveis de demonstração saem do site. Os imóveis cadastrados pela equipe continuam.</p><div class="btn-row end"><button class="btn btn-ghost" data-close>Cancelar</button><button class="btn btn-danger" id="rm-ok">Remover</button></div>`);
@@ -757,12 +815,12 @@
     });
   }
   function editarMembro(id) {
-    const m = DB.equipe.find((x) => x.id === id) || { id: '', nome: '', cargo: 'Corretor(a)', creci: '', telefone: '', whatsapp: '', email: '', github: '', foto: '', bio: '' };
+    const m = DB.equipe.find((x) => x.id === id) || { id: '', nome: '', cargo: 'Corretor(a)', creci: '', telefone: '', whatsapp: '', email: '', ordem: 0, foto: '', bio: '' };
     const box = openModal(`<h3>${id ? 'Editar' : 'Adicionar'} corretor</h3><form class="form" id="m-form">
       <div class="field"><label>Nome</label><input name="nome" required value="${esc(m.nome)}"></div>
       <div class="row2"><div class="field"><label>Cargo</label><input name="cargo" value="${esc(m.cargo)}"></div><div class="field"><label>CRECI</label><input name="creci" value="${esc(m.creci)}"></div></div>
       <div class="row2"><div class="field"><label>Telefone</label><input name="telefone" value="${esc(m.telefone)}"></div><div class="field"><label>WhatsApp (55 + DDD + número)</label><input name="whatsapp" value="${esc(m.whatsapp)}"></div></div>
-      <div class="row2"><div class="field"><label>E-mail</label><input name="email" type="email" value="${esc(m.email)}"></div><div class="field"><label>Usuário do GitHub (opcional)</label><input name="github" value="${esc(m.github)}"></div></div>
+      <div class="row2"><div class="field"><label>E-mail</label><input name="email" type="email" value="${esc(m.email)}"></div><div class="field"><label>Ordem na página da equipe</label><input name="ordem" inputmode="numeric" value="${esc(m.ordem || 0)}"></div></div>
       <div class="field"><label>Foto</label><input name="foto_file" type="file" accept="image/*"></div>
       <div class="field"><label>Apresentação</label><textarea name="bio" rows="3">${esc(m.bio)}</textarea></div>
       <div class="btn-row end"><button type="button" class="btn btn-ghost" data-close>Cancelar</button><button class="btn btn-navy" type="submit">Salvar</button></div></form>`);
@@ -770,7 +828,7 @@
       e.preventDefault(); const d = Object.fromEntries(new FormData(e.target)); const file = e.target.foto_file.files[0];
       closeModal();
       await salvar(async (st) => {
-        const novo = { ...m, nome: d.nome.trim(), cargo: d.cargo.trim(), creci: d.creci.trim(), telefone: d.telefone.trim(), whatsapp: digits(d.whatsapp), email: d.email.trim(), github: d.github.trim(), bio: d.bio.trim() };
+        const novo = { ...m, nome: d.nome.trim(), cargo: d.cargo.trim(), creci: d.creci.trim(), telefone: d.telefone.trim(), whatsapp: digits(d.whatsapp), email: d.email.trim(), ordem: +digits(d.ordem) || 0, bio: d.bio.trim() };
         if (!novo.id) { let base = slug(novo.nome) || 'corretor', k = base, n = 2; while (DB.equipe.some((x) => x.id === k)) k = base + '-' + n++; novo.id = k; }
         if (file) { st('Enviando foto…'); const blob = await compress(file, 600, 0.85); novo.foto = await DB.uploadFoto(blob, `equipe-${novo.id}-${Date.now()}.jpg`); }
         const list = id ? DB.equipe.map((x) => (x.id === id ? novo : x)) : [...DB.equipe, novo];
@@ -785,7 +843,7 @@
   function pageForm(id) {
     const im = id ? byId(id) : null;
     if (id && !im) return notFound('Imóvel não encontrado');
-    const v = im || { id: DB.nextId(), titulo: '', tipo: 'casa', finalidade: 'venda', status: 'disponivel', destaque: false, lancamento: false, preco: '', condominio: '', iptu: '', area: '', quartos: '', suites: '', banheiros: '', vagas: '', endereco: '', bairro: '', cidade: 'Paranaguá', lat: '', lng: '', descricao: '', caracteristicas: [], aceita_financiamento: true, aceita_permuta: false, fotos: [], corretor: (DB.equipe.find((m) => m.github && m.github.toLowerCase() === DB.user.login.toLowerCase()) || DB.equipe[0] || {}).id, publicado: true };
+    const v = im || { id: DB.nextId(), titulo: '', tipo: 'casa', finalidade: 'venda', status: 'disponivel', destaque: false, lancamento: false, preco: '', condominio: '', iptu: '', area: '', quartos: '', suites: '', banheiros: '', vagas: '', endereco: '', bairro: '', cidade: 'Paranaguá', lat: '', lng: '', descricao: '', caracteristicas: [], aceita_financiamento: true, aceita_permuta: false, fotos: [], corretor: (DB.equipe.find((m) => m.user_id === DB.user.id) || DB.equipe[0] || {}).id, publicado: true };
     fotosEdit = (v.fotos || []).map((url) => ({ url }));
     const nf = (n, l, ph = '') => `<div class="field"><label>${l}</label><input name="${n}" inputmode="numeric" value="${esc(v[n] ?? '')}" placeholder="${ph}"></div>`;
     return `<section class="page-head dash-head"><div class="container"><nav class="crumbs"><a href="#/corretor">Área do corretor</a><span>/</span><span>${im ? 'Editar ' + esc(im.id) : 'Novo imóvel'}</span></nav><h1>${im ? 'Editar imóvel' : 'Novo imóvel'}</h1></div></section>
@@ -866,8 +924,8 @@
         const list = id ? DB.imoveis.map((i) => (i.id === id ? im : i)) : [im, ...DB.imoveis];
         await DB.saveImoveis(list, `${id ? 'Atualiza' : 'Cadastra'} ${codigo} — ${im.titulo}`);
         // apaga do repositório as fotos enviadas que foram removidas
-        for (const f of antigo?.fotos || []) if (String(f).startsWith('data/fotos/') && !urls.includes(f)) { try { await DB.deleteFile(f, `Remove foto de ${codigo}`); } catch {} }
-      }, 'Salvando…', id ? 'Alterações salvas! O site atualiza em cerca de 1 minuto.' : 'Imóvel cadastrado! Ele entra no ar em cerca de 1 minuto.');
+        for (const f of antigo?.fotos || []) if (DB.isOwnPhoto(f) && !urls.includes(f)) { try { await DB.deleteFile(f, `Remove foto de ${codigo}`); } catch {} }
+      }, 'Salvando…', id ? 'Alterações salvas e publicadas.' : 'Imóvel cadastrado e publicado.');
       if (ok) location.hash = '#/corretor';
     });
   }
@@ -908,7 +966,8 @@
     else if (a === 'comparar') html = pageComparar();
     else if (a === 'privacidade') html = pagePrivacidade();
     else if (a === 'corretor') {
-      if (!DB.user) { html = pageLogin(); mount = mountLogin; }
+      if (!DB.user) { html = pageLogin(params.get('cadastro') ? 'cadastrar' : 'entrar'); mount = mountLogin; }
+      else if (!DB.user.equipe) { html = pagePendente(); }
       else if (b === 'novo') { html = pageForm(null); mount = () => mountForm(null); }
       else if (b === 'editar' && c) { html = pageForm(c); mount = () => mountForm(c); }
       else { html = pagePainel(params); mount = () => mountPainel(params); }
@@ -924,6 +983,7 @@
 
   // ---------- eventos globais ----------
   document.addEventListener('click', (e) => {
+    if (e.target.closest('[data-logout]')) { DB.logout().then(() => { updateAgentLink(); return DB.load(); }).then(() => { location.hash = '#/'; route(); }); toast('Você saiu da Área do corretor.'); return; }
     const f = e.target.closest('[data-fav]');
     if (f) { e.preventDefault(); const on = toggleFav(f.dataset.fav); $$(`[data-fav="${CSS.escape(f.dataset.fav)}"]`).forEach((x) => { x.classList.toggle('on', on); x.setAttribute('aria-pressed', on); const s = $('span', x); if (s) s.textContent = on ? 'Salvo' : 'Salvar'; }); if (location.hash.startsWith('#/favoritos')) route(); return; }
     const c = e.target.closest('[data-cmp]');
@@ -1003,6 +1063,6 @@
     try { await DB.load(); }
     catch (e) { console.error(e); app.innerHTML = `<section class="section"><div class="container">${empty('Não foi possível carregar os imóveis', 'Verifique sua conexão e recarregue a página.', '<button class="btn btn-gold" onclick="location.reload()">Recarregar</button>')}</div></section>`; return; }
     fillChrome(); updateBadges(); updateAgentLink(); route();
-    if (DB.hasToken() && !DB.user) toast('Sua sessão de corretor expirou. Entre novamente.', 'err');
+    
   })();
 })();

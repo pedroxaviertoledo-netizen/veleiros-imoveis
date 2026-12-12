@@ -1,47 +1,38 @@
 # Veleiros Imóveis
 
-Site da **Imobiliária Veleiros** (Paranaguá – PR · CRECI 00602 J), hospedado no **GitHub Pages** e com o **banco de dados dentro do próprio repositório** — sem depender de outro serviço ou programa.
+Site da **Imobiliária Veleiros** (Paranaguá – PR · CRECI 00602 J), publicado no **GitHub Pages**, com banco de dados no **Supabase**.
 
 **Site:** https://pedroxaviertoledo-netizen.github.io/veleiros-imoveis/
 
-## Como funciona
+## Banco de dados (Supabase — projeto `veleiros-imoveis`)
 
-| Parte | Onde fica |
-|---|---|
-| Imóveis | `data/imoveis.json` |
-| Equipe (corretores) | `data/equipe.json` |
-| Dados da imobiliária (telefones, WhatsApp, endereço, horários, juros do simulador) | `data/config.json` |
-| Fotos enviadas pelo site | `data/fotos/` |
+| Tabela | O que guarda | Quem lê | Quem altera |
+|---|---|---|---|
+| `imoveis` | imóveis, fotos, preços | visitantes (só os publicados) e equipe | corretores e administradores |
+| `equipe` | corretores exibidos no site | todos | administradores |
+| `config` | telefones, WhatsApp, endereço, horários, cores, juros do simulador | todos | administradores |
+| `contatos` | pedidos de visita, interesse, anúncio, encomenda e contato feitos no site | equipe | qualquer visitante pode **enviar**; a equipe atualiza |
+| `perfis` | contas de acesso e permissões | o próprio usuário e administradores | administradores |
 
-- **Visitantes** veem o catálogo com filtros e busca por código, os destaques, os lançamentos, as páginas de cada imóvel com galeria, mapa e simulador, os favoritos e a comparação (guardados no navegador). Também podem agendar visitas e usar os formulários de anunciar imóvel, encomendar imóvel e contato. Esses pedidos chegam pelo **WhatsApp** ou **e-mail** da Veleiros.
-- **Corretores** entram na **Área do corretor** (`#/corretor`) com um token do GitHub. Lá eles cadastram, editam, ocultam, destacam e excluem imóveis, enviam fotos (reduzidas automaticamente), gerenciam a equipe e mudam as configurações. Cada alteração vira um *commit* no repositório, e o GitHub Pages republica o site em cerca de 1 minuto.
+Fotos enviadas pelo painel ficam no Storage, bucket `imoveis`. Tudo é protegido por regras RLS: a chave usada no site (`assets/js/db.js`) é a chave **pública** do projeto.
 
-## Dar acesso a um corretor
+## Acesso da equipe
 
-1. Em **Settings → Collaborators** deste repositório, convide a conta GitHub do corretor com permissão **Write**.
-2. O corretor cria um token em <https://github.com/settings/personal-access-tokens/new>:
-   - *Repository access* → **Only select repositories** → `veleiros-imoveis`
-   - *Permissions* → **Contents: Read and write**
-3. Ele cola o token em **Área do corretor** no site. O token fica salvo só no navegador dele, e o botão **Sair** apaga o token.
+1. Em **Área do corretor → Criar acesso**, a pessoa cadastra nome, e-mail e senha e confirma o e-mail.
+2. **A primeira conta criada vira administrador.** As seguintes ficam *aguardando aprovação*.
+3. O administrador libera em **Área do corretor → Acessos** (Corretor ou Administrador).
 
-Para remover o acesso, basta tirar a pessoa dos colaboradores ou revogar o token.
+## Ajuste necessário no painel do Supabase
 
-## Primeiros passos
-
-- Os 9 imóveis que vêm com o site são **exemplos**. Use **Área do corretor → Remover exemplos** quando cadastrar os imóveis reais.
-- Confira o **WhatsApp** em *Configurações* (o número precisa estar no formato 55 + DDD + número).
-- Cadastre os corretores em *Equipe*.
+Em **Authentication → URL Configuration**, coloque em *Site URL* e em *Redirect URLs*:
+`https://pedroxaviertoledo-netizen.github.io/veleiros-imoveis/`
+(É para onde o link de confirmação de e-mail leva.)
 
 ## Estrutura
 
 ```
-index.html            página base (topo, rodapé, WhatsApp)
-assets/css/style.css  identidade visual (marinho + latão)
-assets/js/db.js       banco de dados: leitura dos JSON e gravação pela API do GitHub
-assets/js/app.js      páginas e Área do corretor (rotas por #)
-assets/img/           logo/favicon
-data/                 banco de dados (JSON + fotos)
+index.html            página base
+assets/css/style.css  identidade visual
+assets/js/db.js       conexão com o Supabase (dados, login, fotos, pedidos)
+assets/js/app.js      páginas, Área do corretor
 ```
-
-Não há etapa de compilação: o GitHub Pages publica os arquivos da branch `main` como estão.
-Para testar no computador: `python3 -m http.server` na pasta e abra `http://localhost:8000`.
