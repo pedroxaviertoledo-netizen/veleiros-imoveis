@@ -199,7 +199,8 @@
       ['Onde fica a Veleiros?', `${C().endereco}. Atendimento de segunda a sexta das 8h30 às 18h30 e aos sábados das 8h30 às 12h30.`],
     ];
     return `
-    <section class="h4">
+    <section class="h4 ${C().fundo_home ? 'h4-img' : ''}">
+      ${C().fundo_home ? `<div class="h4-bg" aria-hidden="true"><img src="${esc(C().fundo_home)}" alt="" fetchpriority="high" onerror="this.closest('.h4').classList.remove('h4-img'); this.parentNode.remove()"></div>` : ''}
       <div class="container">
         <div class="h4-top"><span class="kicker">Imobiliária em Paranaguá — ${esc(C().creci)}</span><span class="kicker hide-sm">Litoral do Paraná</span></div>
         <h1 class="h4-title"><span class="type" data-type="Seu novo lar|começa aqui."></span><span class="caret" aria-hidden="true"></span></h1>
@@ -832,7 +833,7 @@
       <div class="row3"><div class="field"><label>CRECI</label><input name="creci" value="${esc(c.creci)}"></div><div class="field"><label>Latitude do escritório</label><input name="lat" value="${esc(c.mapa.lat)}"></div><div class="field"><label>Longitude</label><input name="lng" value="${esc(c.mapa.lng)}"></div></div>
       <div class="field"><label>Horários (um por linha: "Dia | Horário")</label><textarea name="horarios" rows="3">${esc(c.horarios.map((h) => h.join(' | ')).join('\n'))}</textarea></div>
       <div class="row2"><div class="field"><label>Cor principal da marca</label><input type="color" name="cor1" value="${esc((c.cores || {}).primaria || '#0B2A55')}"></div><div class="field"><label>Cor de destaque</label><input type="color" name="cor2" value="${esc((c.cores || {}).destaque || '#2E8BC0')}"></div></div>
-      <div class="field"><label>Imagem de fundo do topo da página inicial (link da foto)</label><input name="hero" value="${esc(c.hero || '')}" placeholder="https://…"></div>
+      <div class="field"><label>Imagem de fundo atrás de “Seu novo lar começa aqui” (link da imagem)</label><input name="fundo_home" value="${esc(c.fundo_home || '')}" placeholder="https://…"></div>
       <div class="field"><label>Juros ao ano usados no simulador (%)</label><input name="taxa" value="${esc(String(c.taxa_juros_anual).replace('.', ','))}"></div>
       <button class="btn btn-navy" type="submit">Salvar configurações</button></form></div>`;
   }
@@ -865,7 +866,7 @@
     }));
     $('#cfg-form')?.addEventListener('submit', async (e) => {
       e.preventDefault(); const d = Object.fromEntries(new FormData(e.target));
-      const cfg = { ...C(), whatsapp: digits(d.whatsapp), email: d.email.trim(), telefones: d.telefones.split('\n').map((s) => s.trim()).filter(Boolean), endereco: d.endereco.trim(), creci: d.creci.trim(), mapa: { lat: parseFloat(d.lat) || C().mapa.lat, lng: parseFloat(d.lng) || C().mapa.lng }, horarios: d.horarios.split('\n').map((l) => l.split('|').map((s) => s.trim())).filter((x) => x[0]), taxa_juros_anual: parseFloat(String(d.taxa).replace(',', '.')) || 10.5, hero: (d.hero || '').trim(), cores: { primaria: d.cor1, destaque: d.cor2 } };
+      const cfg = { ...C(), whatsapp: digits(d.whatsapp), email: d.email.trim(), telefones: d.telefones.split('\n').map((s) => s.trim()).filter(Boolean), endereco: d.endereco.trim(), creci: d.creci.trim(), mapa: { lat: parseFloat(d.lat) || C().mapa.lat, lng: parseFloat(d.lng) || C().mapa.lng }, horarios: d.horarios.split('\n').map((l) => l.split('|').map((s) => s.trim())).filter((x) => x[0]), taxa_juros_anual: parseFloat(String(d.taxa).replace(',', '.')) || 10.5, hero: C().hero || '', fundo_home: (d.fundo_home || '').trim(), cores: { primaria: d.cor1, destaque: d.cor2 } };
       if (await salvar(() => DB.saveConfig(cfg, 'Atualiza configurações'), 'Salvando…')) { fillChrome(); route(); }
     });
   }

@@ -1280,3 +1280,14 @@ input:focus, select:focus, textarea:focus { border-color: var(--brand-2) !import
 .sec-row { display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: 1rem 0; border-top: 1px solid var(--line); flex-wrap: wrap; }
 .sec-row p { margin: .2rem 0 0; }
 .btn-danger { background: var(--danger) !important; border-color: var(--danger) !important; color: #fff !important; }
+/* imagem de fundo atrás do título da página inicial */
+.h4-img { position: relative; isolation: isolate; overflow: hidden; color: #fff; }
+.h4-bg { position: absolute; inset: 0; z-index: -1; background: var(--brand-deep); }
+.h4-bg img { width: 100%; height: 100%; object-fit: cover; animation: drift 28s ease-in-out infinite alternate; }
+.h4-bg::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, rgba(5,14,28,.82) 0%, rgba(5,14,28,.55) 50%, rgba(5,14,28,.3) 100%), linear-gradient(0deg, rgba(5,14,28,.55), transparent 50%); }
+.h4-img .h4-title .type, .h4-img .h4-stats b { color: #fff !important; }
+.h4-img .h4-title .caret { background: #fff; }
+.h4-img .h4-lead, .h4-img .h4-stats span { color: rgba(255,255,255,.85); }
+.h4-img .h4-top { border-color: rgba(255,255,255,.25); }
+.h4-img .kicker, .h4-img .h4-top .kicker { color: rgba(255,255,255,.8) !important; }
+.h4-img .s4 { border-color: transparent; box-shadow: 0 30px 60px -30px rgba(0,0,0,.6); color: var(--text); }
