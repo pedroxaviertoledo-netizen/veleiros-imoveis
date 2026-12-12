@@ -980,6 +980,14 @@
     $('#menu-tel').href = 'tel:' + digits(c.telefones[0]); $('#menu-tel').textContent = 'Ligar: ' + c.telefones[0];
     $('#f-contato').innerHTML = `${c.telefones.map((t) => `<a href="tel:${digits(t)}">${esc(t)}</a>`).join('')}<a href="mailto:${esc(c.email)}">${esc(c.email)}</a><p>${esc(c.endereco)}</p><p class="f-hours">${c.horarios.map(([d, h]) => `${esc(d)}: ${esc(h)}`).join('<br>')}</p>`;
     $('#year').textContent = new Date().getFullYear();
+    // logo original da Veleiros (se não carregar, fica o veleiro desenhado)
+    const logo = c.logo || c.logo_original;
+    if (logo) $$('.brand').forEach((b) => {
+      if ($('.brand-logo', b)) return;
+      const img = new Image(); img.className = 'brand-logo'; img.alt = 'Veleiros Imóveis'; img.decoding = 'async';
+      img.onload = () => b.classList.add('has-logo'); img.onerror = () => img.remove();
+      img.src = logo; b.prepend(img);
+    });
   }
 
   // ---------- início ----------

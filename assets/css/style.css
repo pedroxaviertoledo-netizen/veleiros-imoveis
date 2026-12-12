@@ -1231,3 +1231,11 @@ body.menu-open .wa-float, body.menu-open .to-top { opacity: 0; pointer-events: n
 .adv2-col .adv2-item > div { min-width: 0; } .adv2-col .adv2-item { min-width: 0; }
 .fin-layout > .panel, .adv2-col { min-width: 0; }
 .legal a { overflow-wrap: anywhere; }
+/* logo original */
+.brand-logo { display: none; height: 46px; width: auto; max-width: 190px; object-fit: contain; }
+.brand.has-logo .brand-logo { display: block; }
+.brand.has-logo .brand-mark, .brand.has-logo .brand-text { display: none; }
+.site-footer .brand-logo, body.menu-open .site-header .brand-logo, [data-theme="dark"] .brand-logo { filter: brightness(0) invert(1); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .brand-logo { filter: brightness(0) invert(1); } }
+.site-footer .brand-logo { height: 56px; }
+@media (max-width: 480px) { .brand-logo { height: 38px; max-width: 150px; } }
