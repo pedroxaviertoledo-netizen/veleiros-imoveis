@@ -93,7 +93,7 @@
   const priceHtml = (im) => Number(im.preco) > 0 ? `${money(im.preco)}${im.finalidade === 'aluguel' ? '<small>/mês</small>' : ''}` : 'Sob consulta';
   const waLink = (numero, texto) => `https://wa.me/${digits(numero || C().whatsapp)}?text=${encodeURIComponent(texto)}`;
   const siteUrl = () => location.href.split('#')[0];
-  const PLACEHOLDER = 'data:image/svg+xml;utf8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300"><rect width="400" height="300" fill="#DCE3EA"/><g fill="none" stroke="#0C2340" stroke-opacity=".35" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"><path d="M195 90v105"/><path d="M185 100c-20 22-30 48-35 75h35z"/><path d="M208 105c18 17 30 40 35 70h-35z"/><path d="M140 205c20 11 100 11 120 0"/></g></svg>');
+  const PLACEHOLDER = 'data:image/svg+xml;utf8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300"><rect width="400" height="300" fill="#E9E6DF"/><g fill="none" stroke="#111" stroke-opacity=".18" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"><path d="M195 90v105"/><path d="M185 100c-20 22-30 48-35 75h35z"/><path d="M208 105c18 17 30 40 35 70h-35z"/><path d="M140 205c20 11 100 11 120 0"/></g></svg>');
 
   function filtrar(f) {
     const q = norm(f.q);
@@ -120,17 +120,15 @@
   function card(im, i = 0) {
     const fav = favs.has(im.id);
     const link = `#/imovel/${encodeURIComponent(im.id)}`;
-    return `<article class="card reveal" style="--d:${(i % 3) * 0.07}s">
-      <a class="card-media" href="${link}" tabindex="-1"><img src="${esc(cover(im))}" alt="${esc(im.titulo)}" loading="lazy" onerror="this.src='${PLACEHOLDER}'"></a>
-      <div class="card-tags"><span class="pill">${im.finalidade === 'venda' ? 'À venda' : 'Para alugar'}</span>${im.lancamento ? '<span class="pill pill-light">Lançamento</span>' : ''}${im.status && im.status !== 'disponivel' ? `<span class="pill pill-dark">${STATUS[im.status]}</span>` : ''}</div>
+    const sp = [im.area ? `${num(im.area)} m²` : '', im.quartos ? `${im.quartos} quarto${im.quartos > 1 ? 's' : ''}` : '', im.banheiros ? `${im.banheiros} banh.` : '', im.vagas ? `${im.vagas} vaga${im.vagas > 1 ? 's' : ''}` : ''].filter(Boolean).join(' · ');
+    return `<article class="card reveal" style="--d:${(i % 2) * 0.08}s">
+      <a class="card-media" href="${link}" tabindex="-1"><img src="${esc(cover(im))}" alt="${esc(im.titulo)}" loading="lazy" onerror="this.src='${PLACEHOLDER}'"><span class="card-view">Ver imóvel ${ic('arrow')}</span></a>
+      <div class="card-tags"><span class="pill">${im.finalidade === 'venda' ? 'Venda' : 'Locação'}</span>${im.lancamento ? '<span class="pill pill-light">Lançamento</span>' : ''}${im.status && im.status !== 'disponivel' ? `<span class="pill pill-light">${STATUS[im.status]}</span>` : ''}</div>
       <button class="card-btn heart ${fav ? 'on' : ''}" data-fav="${esc(im.id)}" aria-label="Favoritar" aria-pressed="${fav}">${ic('heart')}</button>
       <a class="card-body" href="${link}">
+        <div class="card-row"><span class="card-loc">${esc(im.bairro ? im.bairro + ', ' : '')}${esc(im.cidade)}</span><span class="card-code">${esc(im.id)}</span></div>
         <h3 class="card-title">${esc(im.titulo)}</h3>
-        <span class="card-loc">${ic('pin')} ${esc(im.bairro ? im.bairro + ', ' : '')}${esc(im.cidade)} - PR</span>
-        <div class="card-foot">
-          <div class="card-price">${priceHtml(im)}</div>
-          <div class="specs">${im.quartos ? `<span title="Quartos">${ic('bed')} ${im.quartos}</span>` : ''}${im.banheiros ? `<span title="Banheiros">${ic('bath')} ${im.banheiros}</span>` : ''}${im.vagas ? `<span title="Vagas">${ic('car')} ${im.vagas}</span>` : ''}${!im.quartos && im.area ? `<span title="Área">${ic('area')} ${num(im.area)} m²</span>` : ''}</div>
-        </div>
+        <div class="card-row"><span class="card-price">${priceHtml(im)}</span><span class="card-spec">${sp}</span></div>
       </a>
     </article>`;
   }
@@ -187,99 +185,111 @@
   }
   function pageHome() {
     const all = publicados();
-    const dest = (all.filter((i) => i.destaque).length ? all.filter((i) => i.destaque) : all).slice(0, 3);
-    const venda = ordenar(all.filter((i) => i.finalidade === 'venda' && !dest.includes(i)), '').slice(0, 6);
-    const aluguel = ordenar(all.filter((i) => i.finalidade === 'aluguel' && !dest.includes(i)), '').slice(0, 6);
+    const dest = (all.filter((i) => i.destaque).length ? all.filter((i) => i.destaque) : all).slice(0, 6);
+    const venda = ordenar(all.filter((i) => i.finalidade === 'venda'), '').slice(0, 6);
+    const aluguel = ordenar(all.filter((i) => i.finalidade === 'aluguel'), '').slice(0, 6);
     const lugares = {}; all.forEach((i) => { (lugares[i.cidade] = lugares[i.cidade] || new Set()).add(i.bairro); });
-    const lugarOpts = Object.keys(lugares).sort((a, b) => a.localeCompare(b, 'pt')).map((c) => `<optgroup label="${esc(c)}"><option value="c:${esc(c)}">${esc(c)} — todos os bairros</option>${[...lugares[c]].filter(Boolean).sort((a, b) => a.localeCompare(b, 'pt')).map((b) => `<option value="b:${esc(b)}">${esc(b)}</option>`).join('')}</optgroup>`).join('');
-    const hero = C().hero || '';
-    const cats = [['casa', 'Casas', 'home'], ['apartamento', 'Apartamentos', 'building'], ['comercial', 'Comerciais', 'store'], ['terreno', 'Terrenos', 'trees'], ['praia', 'Imóveis de praia', 'umbrella']];
+    const lugarOpts = Object.keys(lugares).sort((a, b) => a.localeCompare(b, 'pt')).map((c) => `<optgroup label="${esc(c)}"><option value="c:${esc(c)}">${esc(c)} — todos</option>${[...lugares[c]].filter(Boolean).sort((a, b) => a.localeCompare(b, 'pt')).map((b) => `<option value="b:${esc(b)}">${esc(b)}</option>`).join('')}</optgroup>`).join('');
+    const catDefs = [['casa', 'Casas e sobrados', (i) => i.tipo === 'casa' || i.tipo === 'sobrado'], ['apartamento', 'Apartamentos', (i) => i.tipo === 'apartamento' || i.tipo === 'cobertura'], ['comercial', 'Comerciais', (i) => ['comercial', 'galpao'].includes(i.tipo)], ['terreno', 'Terrenos', (i) => i.tipo === 'terreno'], ['praia', 'Imóveis de praia', (i) => PRAIA.includes(i.cidade)]];
+    const cats = catDefs.map(([k, l, fn]) => { const L = all.filter(fn); return { k, l, n: L.length, img: L[0] ? cover(L[0]) : '' }; }).filter((c) => c.n);
+    const faq = [
+      ['Como agendo uma visita?', 'Na página do imóvel, toque em “Agendar visita”, escolha o dia e o período e envie o pedido pelo WhatsApp. Um corretor confirma o horário com você.'],
+      ['Posso financiar o imóvel?', 'Os imóveis marcados com “Aceita financiamento” podem ser comprados com crédito bancário. Use o simulador para ter uma ideia das parcelas e fale com a equipe para comparar as condições dos bancos.'],
+      ['Como anuncio o meu imóvel com a Veleiros?', 'Preencha o formulário em “Anuncie seu imóvel” ou fale com a gente pelo WhatsApp. A equipe entra em contato para avaliar o imóvel e combinar a divulgação.'],
+      ['Onde fica a Veleiros?', `${C().endereco}. Atendimento de segunda a sexta das 8h30 às 18h30 e aos sábados das 8h30 às 12h30.`],
+    ];
     return `
-    <section class="hero2">
-      <div class="hero2-bg">${hero ? `<img src="${esc(hero)}" alt="" fetchpriority="high" onerror="this.remove()">` : ''}</div>
-      <div class="container hero2-in">
-        <h1 class="hero2-title">${splitWords('Veleiros Imóveis')}</h1>
-        <p class="hero2-sub">Seu novo lar, <span>nosso compromisso.</span></p>
-        <p class="hero2-lead">As melhores oportunidades em Paranaguá e região, com segurança, transparência e atendimento especializado.</p>
-        <form class="sbox" id="hero-search">
-          <div class="sbox-tabs" role="tablist"><button type="button" class="on" data-fin="venda">Comprar</button><button type="button" data-fin="aluguel">Alugar</button></div>
-          <div class="sbox-row">
-            <label class="sf2"><span class="sf2-ic">${ic('home')}</span><span class="sf2-txt"><small>Tipo de imóvel</small><select name="tipo">${opt(TIPOS, '', 'Todos')}</select></span></label>
-            <label class="sf2"><span class="sf2-ic">${ic('pin')}</span><span class="sf2-txt"><small>Cidade / bairro</small><select name="lugar"><option value="">Todos</option>${lugarOpts}</select></span></label>
-            <label class="sf2"><span class="sf2-ic">${ic('dollar')}</span><span class="sf2-txt"><small>Faixa de preço</small><select name="faixa" id="faixa">${faixasHtml('venda')}</select></span></label>
-            <button class="btn btn-navy btn-lg sbox-go" type="submit">${ic('search')} Buscar</button>
-          </div>
+    <section class="h4">
+      <div class="container">
+        <div class="h4-top"><span class="kicker">Imobiliária em Paranaguá — ${esc(C().creci)}</span><span class="kicker hide-sm">Litoral do Paraná</span></div>
+        <h1 class="h4-title"><span class="type" data-type="Seu novo lar|começa aqui."></span><span class="caret" aria-hidden="true"></span></h1>
+        <div class="h4-bottom">
+          <p class="h4-lead">Casas, apartamentos, terrenos e pontos comerciais para comprar ou alugar em Paranaguá e na região. Visita agendada online e atendimento do primeiro contato à chave na mão.</p>
+          <div class="h4-stats"><div><b data-count="${all.filter((i) => i.finalidade === 'venda').length}">0</b><span>à venda</span></div><div><b data-count="${all.filter((i) => i.finalidade === 'aluguel').length}">0</b><span>para alugar</span></div></div>
+        </div>
+        <form class="s4" id="hero-search">
+          <div class="s4-seg" role="tablist"><button type="button" class="on" data-fin="venda">Comprar</button><button type="button" data-fin="aluguel">Alugar</button></div>
+          <label class="s4-f"><small>Tipo</small><select name="tipo">${opt(TIPOS, '', 'Todos os tipos')}</select></label>
+          <label class="s4-f"><small>Local</small><select name="lugar"><option value="">Todos os bairros</option>${lugarOpts}</select></label>
+          <label class="s4-f"><small>Valor</small><select name="faixa" id="faixa">${faixasHtml('venda')}</select></label>
+          <button class="btn btn-ink s4-go" type="submit">Buscar ${ic('arrow')}</button>
         </form>
-        <div class="cats">${cats.map(([k, l, i], n) => `<a class="cat" style="--i:${n}" href="#/imoveis?${k === 'praia' ? 'praia=1' : 'tipo=' + k}">${ic(i)}<span>${l}</span></a>`).join('')}</div>
+      </div>
+    </section>
+
+    ${dest.length ? `<section class="kb" id="kb" aria-roledescription="carrossel" aria-label="Imóveis em destaque">
+      ${dest.map((im, k) => `<article class="kb-slide ${k ? '' : 'on'}" data-k="${k}" aria-hidden="${k ? 'true' : 'false'}">
+        <img src="${esc(cover(im))}" alt="${esc(im.titulo)}" ${k ? 'loading="lazy"' : ''} onerror="this.src='${PLACEHOLDER}'">
+        <div class="container kb-cap"><span class="kicker light">Destaque · ${im.finalidade === 'venda' ? 'Venda' : 'Locação'} · Cód. ${esc(im.id)}</span><h2>${esc(im.titulo)}</h2><p>${esc(im.bairro)}, ${esc(im.cidade)} — <b>${priceTxt(im)}${im.finalidade === 'aluguel' && +im.preco ? '/mês' : ''}</b></p><a class="btn btn-paper" href="#/imovel/${encodeURIComponent(im.id)}">Ver imóvel ${ic('arrow')}</a></div>
+      </article>`).join('')}
+      <div class="container kb-ui"><span class="kb-count"><b id="kb-i">01</b> / ${String(dest.length).padStart(2, '0')}</span><div class="kb-bar"><i id="kb-bar"></i></div><button class="kb-btn" data-kb="-1" aria-label="Anterior">${ic('left')}</button><button class="kb-btn" data-kb="1" aria-label="Próximo">${ic('right')}</button></div>
+    </section>` : ''}
+
+    <section class="section">
+      <div class="container">
+        <div class="sh reveal"><span class="sh-n">01</span><h2>Imóveis</h2><div class="tabs4" role="tablist"><button class="on" data-tab="venda">À venda</button><button data-tab="aluguel">Para alugar</button></div></div>
+        <div class="grid g2" data-panel="venda">${venda.map(card).join('') || empty('Nenhum imóvel à venda', 'Fale com a equipe.')}</div>
+        <div class="grid g2" data-panel="aluguel" hidden>${aluguel.map(card).join('') || empty('Nenhum imóvel para alugar', 'Fale com a equipe.')}</div>
+        <div class="more"><a class="link-u" href="#/imoveis" id="more-link">Ver todos os imóveis ${ic('arrow')}</a></div>
+      </div>
+    </section>
+
+    ${cats.length ? `<section class="section pt0">
+      <div class="container">
+        <div class="sh reveal"><span class="sh-n">02</span><h2>Explore por categoria</h2></div>
+        <div class="rows" id="rows">${cats.map((c, n) => `<a class="row-l reveal" style="--d:${n * .05}s" href="#/imoveis?${c.k === 'praia' ? 'praia=1' : c.k === 'casa' ? 'tipo=casa' : 'tipo=' + c.k}" data-img="${esc(c.img)}"><span class="row-n">${String(n + 1).padStart(2, '0')}</span><span class="row-t">${esc(c.l)}</span><span class="row-c">${c.n} imóve${c.n === 1 ? 'l' : 'is'}</span><span class="row-a">${ic('arrow')}</span></a>`).join('')}</div>
+        <div class="row-peek" id="row-peek" aria-hidden="true"><img alt=""></div>
+      </div>
+    </section>` : ''}
+
+    <section class="section ink">
+      <div class="container">
+        <div class="sh reveal"><span class="sh-n">03</span><h2>Como funciona</h2></div>
+        <div class="steps4">${[['Encontre', 'Filtre por tipo, bairro e valor, salve favoritos e compare até três imóveis lado a lado.'], ['Visite', 'Agende a visita pelo site, no dia e período que preferir. O corretor confirma com você.'], ['Negocie', 'Simulação de financiamento e assessoria jurídica gratuita para fechar com segurança.'], ['Assine', 'Contrato digital: a locação pode ser assinada de onde você estiver.']].map(([t, d], n) => `<div class="step4 reveal" style="--d:${n * .08}s"><span>${String(n + 1).padStart(2, '0')}</span><h3>${t}</h3><p>${d}</p></div>`).join('')}</div>
       </div>
     </section>
 
     <section class="section">
-      <div class="container">
-        <div class="head-line reveal"><h2>Imóveis em destaque</h2><span class="hl"></span><a class="link-arrow" href="#/imoveis">Ver todos os imóveis ${ic('arrow')}</a></div>
-        <div class="dest-wrap">
-          <div class="grid grid-3">${dest.map(card).join('') || empty('Nenhum imóvel em destaque', 'Volte em breve.')}</div>
-          <aside class="sell-card reveal">
-            <svg class="sell-sail" viewBox="0 0 40 40" aria-hidden="true"><path d="M17 9C13 13.5 11 18.5 10 24h7z"/><path d="M21.5 10.5c3.6 3.4 6 8 7 13.5h-7z"/></svg>
-            <div class="sell-ic">${ic('home')}</div>
-            <h3>Quer vender <span>seu imóvel?</span></h3>
-            <p>Conte com a Veleiros Imóveis para uma negociação segura e rápida.</p>
-            <a class="btn btn-white btn-block" href="#/anunciar">${ic('hand')} Anuncie seu imóvel</a>
-          </aside>
-        </div>
+      <div class="container calc4">
+        <div class="reveal"><div class="sh"><span class="sh-n">04</span><h2>Quanto fica a parcela?</h2></div><p class="muted">Simule o financiamento nos sistemas SAC e Price e fale com um especialista da Veleiros para comparar as condições dos bancos.</p><a class="link-u" href="#/financiamento">Abrir o simulador completo ${ic('arrow')}</a></div>
+        <div class="panel reveal">${simuladorHtml(450000)}</div>
       </div>
     </section>
 
     <section class="section pt0">
-      <div class="container">
-        <div class="head-line reveal"><h2>À venda</h2><span class="hl"></span><a class="link-arrow" href="#/imoveis?f=venda">Ver todos à venda ${ic('arrow')}</a></div>
-        <div class="grid grid-3">${venda.map(card).join('') || empty('Nenhum imóvel à venda no momento', 'Fale com a equipe.')}</div>
+      <div class="container faq4">
+        <div class="sh reveal"><span class="sh-n">05</span><h2>Perguntas frequentes</h2></div>
+        <div>${faq.map(([q, a]) => `<details class="qa reveal"><summary>${esc(q)}<span aria-hidden="true"></span></summary><p>${esc(a)}</p></details>`).join('')}</div>
       </div>
     </section>
 
-    <section class="section band">
+    <section class="cta4">
       <div class="container">
-        <div class="head-line reveal"><h2>Para alugar</h2><span class="hl"></span><a class="link-arrow" href="#/imoveis?f=aluguel">Ver todos para alugar ${ic('arrow')}</a></div>
-        <div class="grid grid-3">${aluguel.map(card).join('') || empty('Nenhum imóvel para alugar no momento', 'Deixe seu pedido e avisamos quando surgir.')}</div>
+        <span class="kicker light">Proprietário</span>
+        <h2><a href="#/anunciar">Anuncie seu imóvel <em>com a Veleiros</em> ${ic('arrow')}</a></h2>
+        <div class="cta4-row"><a class="btn btn-paper" href="#/anunciar">Quero anunciar</a><a class="btn btn-line" href="#/contato?assunto=encomenda">Encomendar um imóvel</a></div>
       </div>
-    </section>
-
-    <section class="section">
-      <div class="container">
-        <div class="head-line reveal center"><h2>Vantagens Veleiros</h2></div>
-        <div class="adv2">
-          ${[['cal', 'Agendamento de visita online', 'Escolha o melhor dia e horário pelo site.'],
-             ['sign', 'Contrato digital', 'Assine de onde estiver, com validade jurídica.'],
-             ['calc', 'Simulador de financiamento', 'Calcule as parcelas e conte com nossa assessoria.'],
-             ['scale', 'Assessoria jurídica gratuita', 'Análise de documentos e contratos sem custo.'],
-             ['broadcast', 'Divulgação em vários portais', 'Seu imóvel anunciado nos principais portais.']]
-            .map(([i, t, d], k) => `<div class="adv2-item reveal" style="--d:${k * 0.06}s"><div class="adv2-ic">${ic(i)}</div><h3>${t}</h3><p>${d}</p></div>`).join('')}
-        </div>
-      </div>
-    </section>
-
-    <section class="section pt0"><div class="container">
-      <div class="enc reveal">
-        <div><h2>Não encontrou o que procura?</h2><p>Conte o que você precisa e nossos corretores buscam o imóvel ideal para você.</p></div>
-        <form class="enc-form" id="encomenda-form">
-          <input name="nome" required autocomplete="name" placeholder="Seu nome" aria-label="Seu nome">
-          <input name="tel" required inputmode="tel" autocomplete="tel" placeholder="Telefone / WhatsApp" aria-label="Telefone">
-          <input name="msg" required placeholder="O que você procura?" aria-label="O que você procura">
-          <button class="btn btn-navy" type="submit">${ic('wa')} Enviar</button>
-        </form>
-      </div>
-    </div></section>`;
+    </section>`;
   }
   function faixasHtml(fin) {
     const v = fin === 'aluguel'
-      ? [['', 'Todos'], ['0-1500', 'Até R$ 1.500'], ['1500-2500', 'R$ 1.500 a 2.500'], ['2500-5000', 'R$ 2.500 a 5.000'], ['5000-', 'Acima de R$ 5.000']]
-      : [['', 'Todos'], ['0-300000', 'Até R$ 300 mil'], ['300000-600000', 'R$ 300 a 600 mil'], ['600000-1000000', 'R$ 600 mil a 1 milhão'], ['1000000-', 'Acima de R$ 1 milhão']];
+      ? [['', 'Qualquer valor'], ['0-1500', 'Até R$ 1.500'], ['1500-2500', 'R$ 1.500 a 2.500'], ['2500-5000', 'R$ 2.500 a 5.000'], ['5000-', 'Acima de R$ 5.000']]
+      : [['', 'Qualquer valor'], ['0-300000', 'Até R$ 300 mil'], ['300000-600000', 'R$ 300 a 600 mil'], ['600000-1000000', 'R$ 600 mil a 1 milhão'], ['1000000-', 'Acima de R$ 1 milhão']];
     return v.map(([k, l]) => `<option value="${k}">${l}</option>`).join('');
   }
+  let kbTimer = null;
   function mountHome() {
+    countUp();
+    // título digitando
+    const t = $('.type'); if (t) {
+      const lines = t.dataset.type.split('|');
+      if (reduceMotion()) t.innerHTML = lines.map(esc).join('<br>');
+      else { let li = 0, ci = 0; const tick = () => { if (!document.body.contains(t)) return; if (li >= lines.length) return; ci++; t.innerHTML = lines.slice(0, li).map(esc).join('<br>') + (li ? '<br>' : '') + esc(lines[li].slice(0, ci)); if (ci >= lines[li].length) { li++; ci = 0; setTimeout(tick, 380); } else setTimeout(tick, 55 + Math.random() * 45); }; setTimeout(tick, 350); }
+    }
+    // busca
     let fin = 'venda';
     const f = $('#hero-search');
-    $$('.sbox-tabs button', f).forEach((b) => b.addEventListener('click', () => { fin = b.dataset.fin; $$('.sbox-tabs button', f).forEach((x) => x.classList.toggle('on', x === b)); $('#faixa').innerHTML = faixasHtml(fin); }));
+    $$('.s4-seg button', f).forEach((b) => b.addEventListener('click', () => { fin = b.dataset.fin; $$('.s4-seg button', f).forEach((x) => x.classList.toggle('on', x === b)); $('#faixa').innerHTML = faixasHtml(fin); }));
     f.addEventListener('submit', (e) => {
       e.preventDefault(); const d = new FormData(f); const p = new URLSearchParams({ f: fin });
       if (d.get('tipo')) p.set('tipo', d.get('tipo'));
@@ -287,12 +297,35 @@
       const [mn, mx] = (d.get('faixa') || '').split('-'); if (mn) p.set('min', mn); if (mx) p.set('max', mx);
       location.hash = '#/imoveis?' + p;
     });
-    $('#encomenda-form')?.addEventListener('submit', (e) => {
-      e.preventDefault(); const d = Object.fromEntries(new FormData(e.target));
-      window.open(waLink(C().whatsapp, `Olá, Veleiros! Gostaria de encomendar um imóvel.\n\nNome: ${d.nome}\nTelefone: ${d.tel}\nProcuro: ${d.msg}`), '_blank', 'noopener');
-      e.target.reset(); toast('Abrimos o WhatsApp com seu pedido.');
-    });
+    // abas venda / aluguel
+    $$('.tabs4 button').forEach((b) => b.addEventListener('click', () => {
+      $$('.tabs4 button').forEach((x) => x.classList.toggle('on', x === b));
+      $$('[data-panel]').forEach((p) => { p.hidden = p.dataset.panel !== b.dataset.tab; if (!p.hidden) { $$('.reveal', p).forEach((r) => r.classList.remove('in')); requestAnimationFrame(reveal); } });
+      $('#more-link').href = '#/imoveis?f=' + b.dataset.tab;
+    }));
+    // carrossel com zoom lento
+    const kb = $('#kb'); clearInterval(kbTimer);
+    if (kb) {
+      const S = $$('.kb-slide', kb); let k = 0; const DUR = 6500;
+      const go = (n) => { S[k].classList.remove('on'); S[k].setAttribute('aria-hidden', 'true'); k = (n + S.length) % S.length; S[k].classList.add('on'); S[k].setAttribute('aria-hidden', 'false'); $('#kb-i').textContent = String(k + 1).padStart(2, '0'); const bar = $('#kb-bar'); bar.style.animation = 'none'; void bar.offsetWidth; bar.style.animation = ''; };
+      const start = () => { clearInterval(kbTimer); if (!reduceMotion()) kbTimer = setInterval(() => { if (!document.body.contains(kb)) return clearInterval(kbTimer); go(k + 1); }, DUR); };
+      $$('[data-kb]', kb).forEach((b) => b.addEventListener('click', () => { go(k + +b.dataset.kb); start(); }));
+      let x0 = null; kb.addEventListener('touchstart', (e) => (x0 = e.touches[0].clientX), { passive: true });
+      kb.addEventListener('touchend', (e) => { if (x0 == null) return; const dx = e.changedTouches[0].clientX - x0; if (Math.abs(dx) > 40) { go(k + (dx < 0 ? 1 : -1)); start(); } x0 = null; });
+      kb.style.setProperty('--kb-dur', DUR + 'ms'); start();
+    }
+    // imagem que acompanha o mouse nas categorias
+    const peek = $('#row-peek');
+    if (peek && matchMedia('(hover: hover)').matches) {
+      $$('.row-l').forEach((r) => {
+        r.addEventListener('mouseenter', () => { if (r.dataset.img) { $('img', peek).src = r.dataset.img; peek.classList.add('on'); } });
+        r.addEventListener('mouseleave', () => peek.classList.remove('on'));
+        r.addEventListener('mousemove', (e) => { peek.style.transform = `translate(${e.clientX + 24}px, ${e.clientY - 110}px)`; });
+      });
+    }
+    mountSimulador();
   }
+  const reduceMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   function pageSobre() {
     const c = C();
@@ -863,8 +896,8 @@
     let html, mount = () => {}, nav = '';
     document.title = 'Veleiros Imóveis — A sua imobiliária em Paranaguá';
     if (!a) { html = pageHome(); mount = mountHome; nav = 'inicio'; }
-    else if (a === 'imoveis') { html = pageImoveis(params); mount = () => mountImoveis(params); nav = 'buscar'; }
-    else if (a === 'imovel' && b) { html = pageImovel(b); mount = () => mountImovel(b); nav = 'buscar'; }
+    else if (a === 'imoveis') { html = pageImoveis(params); mount = () => mountImoveis(params); nav = params.get('praia') ? 'praia' : params.get('f') || ''; }
+    else if (a === 'imovel' && b) { html = pageImovel(b); mount = () => mountImovel(b); nav = byId(b)?.finalidade || ''; }
     else if (a === 'financiamento') { html = pageFinanciamento(); mount = mountSimulador; nav = a; }
     else if (a === 'anunciar') { html = pageAnunciar(); mount = mountAnunciar; nav = a; }
     else if (a === 'contato') { html = pageContato(params); mount = mountContato; nav = a; }
@@ -881,7 +914,7 @@
     } else html = notFound();
     app.innerHTML = html;
     document.body.classList.toggle('agent-mode', a === 'corretor');
-    $$('#nav-links [data-nav]').forEach((l) => l.classList.toggle('active', l.dataset.nav === nav));
+    $$('[data-nav]').forEach((l) => l.classList.toggle('active', l.dataset.nav === nav));
     closeMenu(); mount(); reveal(); renderCmpBar();
     app.classList.remove('enter'); void app.offsetWidth; app.classList.add('enter');
     const prev = route.last; route.last = a + '/' + (b || '');
@@ -897,13 +930,13 @@
     if (e.target.closest('[data-cmp-clear]')) { cmp = []; ls.set('vel_cmp', cmp); renderCmpBar(); $$('[data-cmp].on').forEach((x) => x.classList.remove('on')); }
   });
   const menuBtn = $('#menu-btn');
-  const setMenuTop = () => document.documentElement.style.setProperty('--menu-top', Math.max(0, $('#header').getBoundingClientRect().bottom) + 'px');
+  const setMenuTop = () => {};
   function closeMenu() { $('#nav-links').classList.remove('open'); menuBtn.setAttribute('aria-expanded', 'false'); menuBtn.setAttribute('aria-label', 'Abrir menu'); document.body.classList.remove('menu-open'); }
   function openMenu() { $('#header').classList.remove('hide'); setMenuTop(); $('#nav-links').classList.add('open'); menuBtn.setAttribute('aria-expanded', 'true'); menuBtn.setAttribute('aria-label', 'Fechar menu'); document.body.classList.add('menu-open'); }
   menuBtn.addEventListener('click', () => ($('#nav-links').classList.contains('open') ? closeMenu() : openMenu()));
   $('#nav-links').addEventListener('click', (e) => { if (e.target.closest('a')) closeMenu(); });
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && document.body.classList.contains('menu-open')) { closeMenu(); menuBtn.focus(); } });
-  addEventListener('resize', () => { if (innerWidth > 1020) closeMenu(); else if (document.body.classList.contains('menu-open')) setMenuTop(); });
+  
   $('#menu-theme').addEventListener('click', () => $('#theme-btn').click());
   $('#theme-btn').addEventListener('click', () => {
     const cur = document.documentElement.dataset.theme || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
@@ -920,7 +953,7 @@
     lastY = y;
     $('#progress').style.setProperty('--p', max > 0 ? (y / max).toFixed(4) : 0);
     $('#to-top').classList.toggle('show', y > 900);
-    const hb = $('.hero2-bg') || $('.hero-bg'); if (hb && !reduce && y < innerHeight * 1.2) hb.style.setProperty('--hy', (y * 0.35).toFixed(1) + 'px');
+    const hb = null; if (hb && !reduce && y < innerHeight * 1.2) hb.style.setProperty('--hy', (y * 0.35).toFixed(1) + 'px');
   }
   addEventListener('scroll', () => { if (!ticking) { ticking = true; requestAnimationFrame(onScroll); } }, { passive: true });
   $('#to-top').addEventListener('click', () => scrollTo({ top: 0, behavior: reduce ? 'auto' : 'smooth' }));
